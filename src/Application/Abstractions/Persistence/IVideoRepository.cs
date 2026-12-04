@@ -1,0 +1,10 @@
+using Domain.Entities;
+
+namespace Application.Abstractions.Persistence;
+
+public interface IVideoRepository
+{
+    Task AddAsync(Video video, CancellationToken cancellationToken = default);
+
+    Task<Video?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+}
