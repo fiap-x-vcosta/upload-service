@@ -22,8 +22,13 @@ public sealed class VideoListPresenterTests
             "cursor"));
 
         Assert.Single(result.Items);
-        Assert.Equal("Enfileirado", result.Items[0].Status);
+        var item = result.Items[0];
+        Assert.NotEqual(Guid.Empty, item.VideoId);
+        Assert.Equal("Enfileirado", item.Status);
+        Assert.Null(item.Motivo);
+        Assert.True(item.CriadoEm <= DateTime.UtcNow);
         Assert.Equal("cursor", result.NextCursor);
-        Assert.True(result.Items[0].Thumbs[0].Available);
+        Assert.Equal("1s", item.Thumbs[0].Tag);
+        Assert.True(item.Thumbs[0].Available);
     }
 }

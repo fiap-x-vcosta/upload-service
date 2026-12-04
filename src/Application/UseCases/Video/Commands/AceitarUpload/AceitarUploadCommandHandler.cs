@@ -1,7 +1,6 @@
 using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
 using Application.Options;
-using Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Options;
 

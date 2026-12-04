@@ -64,7 +64,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
             var videos = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
             var video = await videos.GetByIdAsync(videoId);
             Assert.NotNull(video);
-            Assert.Equal(Domain.Enums.StatusVideo.CancelamentoSolicitado, video!.Status);
+            Assert.Equal(Domain.Enums.StatusVideo.CancelamentoSolicitado, video.Status);
         }
     }
 

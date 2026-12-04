@@ -5,7 +5,6 @@ using Application.UseCases.Video.Commands.AceitarUpload;
 using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Application.UseCases.Video.Queries.ListarVideos;
 using Application.UseCases.Video.Queries.ObterThumb;
-using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -32,10 +31,7 @@ public sealed class VideosControllerTests
                 ], "test"))
             }
         };
-        UserId = userId;
     }
-
-    private Guid UserId { get; }
 
     [Fact]
     public async Task Upload_SemArquivo_BadRequest()

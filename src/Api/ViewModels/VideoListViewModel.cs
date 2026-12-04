@@ -1,13 +1,13 @@
 namespace Api.ViewModels;
 
-public sealed class VideoListViewModel
+public sealed record VideoListViewModel
 {
     public required IReadOnlyList<VideoListItemViewModel> Items { get; init; }
 
     public string? NextCursor { get; init; }
 }
 
-public sealed class VideoListItemViewModel
+public sealed record VideoListItemViewModel
 {
     public Guid VideoId { get; init; }
 
@@ -20,7 +20,7 @@ public sealed class VideoListItemViewModel
     public required IReadOnlyList<ThumbViewModel> Thumbs { get; init; }
 }
 
-public sealed class ThumbViewModel
+public sealed record ThumbViewModel
 {
     public required string Tag { get; init; }
 

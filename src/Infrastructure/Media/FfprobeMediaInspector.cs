@@ -11,7 +11,7 @@ public sealed class FfprobeMediaInspector : IMediaInspector
     {
         var start = new ProcessStartInfo
         {
-            FileName = "ffprobe",
+            FileName = "/usr/bin/ffprobe",
             ArgumentList =
             {
                 "-v", "quiet",

@@ -15,7 +15,7 @@ public sealed class ListarVideosQueryHandlerTests
         video.MarcarEnfileirado();
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<Video> { video }, (string?)null));
+            .ReturnsAsync((new List<Video> { video }, null));
 
         var handler = new ListarVideosQueryHandler(repo.Object);
         var result = await handler.Handle(new ListarVideosQuery(video.UserId, 20, null), CancellationToken.None);

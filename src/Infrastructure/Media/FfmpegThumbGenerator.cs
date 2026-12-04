@@ -16,7 +16,7 @@ public sealed class FfmpegThumbGenerator : IThumbGenerator
         {
             var start = new ProcessStartInfo
             {
-                FileName = "ffmpeg",
+                FileName = "/usr/bin/ffmpeg",
                 ArgumentList =
                 {
                     "-y",

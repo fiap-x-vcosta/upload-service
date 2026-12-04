@@ -52,6 +52,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
         await handler.Handle(
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "iniciado", null),
             CancellationToken.None);
+
+        videos.Verify(v => v.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

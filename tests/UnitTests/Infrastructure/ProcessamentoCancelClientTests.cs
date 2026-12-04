@@ -15,7 +15,9 @@ public sealed class ProcessamentoCancelClientTests
             Options.Create(new ProcessamentoOptions()),
             NullLogger<ProcessamentoCancelClient>.Instance);
 
-        await client.SolicitarCancelamentoAsync(Guid.NewGuid(), Guid.NewGuid());
+        var exception = await Record.ExceptionAsync(() =>
+            client.SolicitarCancelamentoAsync(Guid.NewGuid(), Guid.NewGuid()));
+        Assert.Null(exception);
     }
 
     [Fact]

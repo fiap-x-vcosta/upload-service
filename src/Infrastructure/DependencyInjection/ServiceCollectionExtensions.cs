@@ -59,7 +59,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IThumbGenerator, FfmpegThumbGenerator>();
         }
 
-        services.AddHttpClient<IProcessamentoCancelClient, ProcessamentoCancelClient>((sp, client) =>
+        services.AddHttpClient<IProcessamentoCancelClient, ProcessamentoCancelClient>((_, client) =>
         {
             var options = configuration.GetSection(ProcessamentoOptions.SectionName).Get<ProcessamentoOptions>()
                 ?? new ProcessamentoOptions();
