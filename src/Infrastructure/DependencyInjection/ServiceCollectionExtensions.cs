@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.Configure<MediaOptions>(configuration.GetSection(MediaOptions.SectionName));
         services.Configure<ProcessamentoOptions>(configuration.GetSection(ProcessamentoOptions.SectionName));
         services.Configure<HostingOptions>(configuration.GetSection(HostingOptions.SectionName));
 
@@ -40,21 +41,30 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IUploadEventFactory, UploadEventFactory>();
 
-        var useInMemoryStorage = configuration.GetValue("Storage:UseInMemory", false)
-            || string.Equals(
-                configuration["ASPNETCORE_ENVIRONMENT"],
-                "Testing",
-                StringComparison.OrdinalIgnoreCase);
+        var isTesting = string.Equals(
+            configuration["ASPNETCORE_ENVIRONMENT"],
+            "Testing",
+            StringComparison.OrdinalIgnoreCase);
+
+        var useInMemoryStorage = configuration.GetValue("Storage:UseInMemory", false) || isTesting;
+        var useStubMedia = configuration.GetValue("Media:UseStub", false) || useInMemoryStorage;
 
         if (useInMemoryStorage)
         {
             services.AddSingleton<IObjectStorage, InMemoryObjectStorage>();
+        }
+        else
+        {
+            services.AddSingleton<IObjectStorage, GcsObjectStorage>();
+        }
+
+        if (useStubMedia)
+        {
             services.AddSingleton<IMediaInspector, StubMediaInspector>();
             services.AddSingleton<IThumbGenerator, StubThumbGenerator>();
         }
         else
         {
-            services.AddSingleton<IObjectStorage, GcsObjectStorage>();
             services.AddSingleton<IMediaInspector, FfprobeMediaInspector>();
             services.AddSingleton<IThumbGenerator, FfmpegThumbGenerator>();
         }

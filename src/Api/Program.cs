@@ -13,10 +13,7 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    if (builder.Environment.IsDevelopment())
-    {
-        TryLoadLocalJwtPublicKey(builder);
-    }
+    TryLoadJwtPublicKey(builder);
 
     builder.Host.UseSerilog(DatadogLogging.Configure);
     builder.Services.AddApiServices(builder.Configuration);
@@ -53,13 +50,20 @@ finally
     await Log.CloseAndFlushAsync();
 }
 
-static void TryLoadLocalJwtPublicKey(WebApplicationBuilder webApplicationBuilder)
+static void TryLoadJwtPublicKey(WebApplicationBuilder webApplicationBuilder)
 {
-    var publicKeyPath = Path.GetFullPath(
-        Path.Combine(webApplicationBuilder.Environment.ContentRootPath, "..", "..", ".local", "jwt", "public.pem"));
-    if (!File.Exists(publicKeyPath))
+    var configuredPath = webApplicationBuilder.Configuration["Jwt:Schemes:Usuario:PublicKeyPemFile"];
+    var candidates = new List<string>();
+    if (!string.IsNullOrWhiteSpace(configuredPath))
     {
-        var authPublic = Path.GetFullPath(
+        candidates.Add(configuredPath);
+    }
+
+    if (webApplicationBuilder.Environment.IsDevelopment())
+    {
+        candidates.Add(Path.GetFullPath(
+            Path.Combine(webApplicationBuilder.Environment.ContentRootPath, "..", "..", ".local", "jwt", "public.pem")));
+        candidates.Add(Path.GetFullPath(
             Path.Combine(
                 webApplicationBuilder.Environment.ContentRootPath,
                 "..",
@@ -68,13 +72,13 @@ static void TryLoadLocalJwtPublicKey(WebApplicationBuilder webApplicationBuilder
                 "autenticacao-service",
                 ".local",
                 "jwt",
-                "public.pem"));
-        if (!File.Exists(authPublic))
-        {
-            return;
-        }
+                "public.pem")));
+    }
 
-        publicKeyPath = authPublic;
+    var publicKeyPath = candidates.FirstOrDefault(File.Exists);
+    if (publicKeyPath is null)
+    {
+        return;
     }
 
     var publicPem = File.ReadAllText(publicKeyPath);

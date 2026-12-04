@@ -15,6 +15,32 @@ services:
       timeout: 5s
       retries: 5
 
+  fake-gcs:
+    image: fsouza/fake-gcs-server:1.52.2
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://fake-gcs:4443"]
+    ports:
+      - "4443:4443"
+
+  gcs-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - fake-gcs
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          curl -sf "http://fake-gcs:4443/storage/v1/b" && break
+          sleep 1
+        done
+        curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"fiap-x-upload-originais"}' || true
+        curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"fiap-x-upload-thumbs"}' || true
+
   api:
     profiles:
       - app
@@ -24,27 +50,37 @@ services:
         - nuget_token
     ports:
       - "8082:8080"
-    environment:
+    environment: &app-env
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
       ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB:?POSTGRES_DB is required};Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
       Jwt__DefaultScheme: Usuario
       Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
       Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
       Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
-      Jwt__Schemes__Usuario__PublicKeyPem: ${JWT_PUBLIC_KEY_PEM:?JWT_PUBLIC_KEY_PEM is required}
+      Jwt__Schemes__Usuario__PublicKeyPemFile: /secrets/jwt-public.pem
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
-      Storage__UseInMemory: "true"
+      Storage__UseInMemory: "false"
+      Storage__EmulatorHost: http://fake-gcs:4443
+      Storage__OriginaisBucket: fiap-x-upload-originais
+      Storage__ThumbsBucket: fiap-x-upload-thumbs
+      Media__UseStub: "true"
       PubSub__UseInMemory: "true"
+      PubSub__ProjectId: local
       Hosting__RunWorkers: "false"
+      STORAGE_EMULATOR_HOST: fake-gcs:4443
       DD_SERVICE: upload-service
       DD_ENV: local
       DD_LOGS_INJECTION: "true"
       DD_API_KEY: ${DD_API_KEY:-}
       DD_SITE: ${DD_SITE:-datadoghq.com}
       DD_AGENT_HOST: ${DD_AGENT_HOST:-127.0.0.1}
+    volumes:
+      - ${JWT_PUBLIC_KEY_FILE:?JWT_PUBLIC_KEY_FILE is required}:/secrets/jwt-public.pem:ro
     depends_on:
       db:
         condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
 
   worker:
     profiles:
@@ -54,26 +90,16 @@ services:
       secrets:
         - nuget_token
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
-      ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB:?POSTGRES_DB is required};Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
-      Jwt__DefaultScheme: Usuario
-      Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
-      Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
-      Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
-      Jwt__Schemes__Usuario__PublicKeyPem: ${JWT_PUBLIC_KEY_PEM:?JWT_PUBLIC_KEY_PEM is required}
-      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
-      Storage__UseInMemory: "true"
-      PubSub__UseInMemory: "true"
+      <<: *app-env
       Hosting__RunWorkers: "true"
       DD_SERVICE: upload-worker
-      DD_ENV: local
-      DD_LOGS_INJECTION: "true"
-      DD_API_KEY: ${DD_API_KEY:-}
-      DD_SITE: ${DD_SITE:-datadoghq.com}
-      DD_AGENT_HOST: ${DD_AGENT_HOST:-127.0.0.1}
+    volumes:
+      - ${JWT_PUBLIC_KEY_FILE:?JWT_PUBLIC_KEY_FILE is required}:/secrets/jwt-public.pem:ro
     depends_on:
       db:
         condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
 
 secrets:
   nuget_token:

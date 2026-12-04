@@ -40,21 +40,31 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Local
 
+### Docker (API + worker + Postgres + fake-GCS)
+
 ```bash
 cp .env.example .env
-# preencha JWT_PUBLIC_KEY_PEM (espelho do autenticacao-service) e NUGET_AUTH_TOKEN
+# JWT_PUBLIC_KEY_FILE → PEM público do autenticacao-service
+# NUGET_AUTH_TOKEN → PAT read:packages (build da imagem)
 
-export NUGET_AUTH_TOKEN=…          # PAT read:packages
+export NUGET_AUTH_TOKEN=…   # necessário no build
+docker compose --env-file .env --profile app up --build
+# API :8082  |  Postgres :5433  |  fake-GCS :4443
+# health: GET http://localhost:8082/upload/health
+```
+
+Storage é compartilhado via **fake-gcs** (api e worker em containers separados). `Media:UseStub=true` no compose aceita qualquer arquivo ≥16 bytes na triagem (sem precisar de MP4 real). Requestly: `docs/requestly/upload.requestly.json` com `baseUrl=http://localhost:8082` e Bearer JWT emitido pelo `autenticacao-service`.
+
+### `dotnet run` (processo único)
+
+```bash
+docker compose up db -d
 dotnet restore upload-service.sln
 dotnet run --project src/Api/Api.csproj
 # → http://localhost:8080/upload/health
-# Swagger: http://localhost:8080/swagger
-
-docker compose --profile app up --build
-# API :8082  |  Postgres :5433
 ```
 
-Development usa storage/PubSub in-memory por padrão (`appsettings.Development.json`). Com `Hosting:RunWorkers=true`, o mesmo host roda triagem + outbox relay + consumer.
+Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Development.json`).
 
 ## Chaves de mídia
 
