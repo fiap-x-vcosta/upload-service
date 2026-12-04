@@ -26,7 +26,7 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
         return new ListarVideosResult(mapped, nextCursor);
     }
 
-    private static IReadOnlyList<string> ThumbUrls(Guid videoId, StatusVideo status)
+    private static string[] ThumbUrls(Guid videoId, StatusVideo status)
     {
         if (status is not (
             StatusVideo.Enfileirado

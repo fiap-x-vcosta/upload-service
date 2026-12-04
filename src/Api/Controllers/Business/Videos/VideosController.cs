@@ -16,12 +16,14 @@ namespace Api.Controllers.Business.Videos;
 [Route("upload/videos")]
 public sealed class VideosController(IMediator mediator, VideoListPresenter listPresenter) : ControllerBase
 {
+    private static readonly string[] ArquivoObrigatorioErrors = ["Arquivo obrigatório."];
+
     [HttpPost]
     public async Task<IActionResult> Upload(IFormFile? file, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
-            return BadRequest(new { errors = new[] { "Arquivo obrigatório." } });
+            return BadRequest(new { errors = ArquivoObrigatorioErrors });
         }
 
         var userId = GetUserId();

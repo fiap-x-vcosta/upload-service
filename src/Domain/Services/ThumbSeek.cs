@@ -4,10 +4,7 @@ public static class ThumbSeek
 {
     public static IReadOnlyList<(int Index, double Seconds)> Resolve(double durationSeconds)
     {
-        if (durationSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(durationSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(durationSeconds, 0);
 
         var max = Math.Max(0, durationSeconds - 0.05);
         double[] raw =

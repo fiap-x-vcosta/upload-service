@@ -17,7 +17,7 @@ public sealed class ObterThumbQueryHandler(
     {
         if (request.Index is < 0 or >= ThumbTags.Count)
         {
-            throw new ArgumentOutOfRangeException(nameof(request.Index), request.Index, "Índice de thumb inválido.");
+            throw new ArgumentOutOfRangeException(nameof(request), request.Index, "Índice de thumb inválido.");
         }
 
         var video = await videos.GetByIdAsync(request.VideoId, cancellationToken)
