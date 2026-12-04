@@ -6,46 +6,70 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Escopo
 
-- Aceite de upload e projeção de status (`StatusVideo`)
+- Aceite HTTP W1 (`EmTriagem` + **202**) e worker de triagem (ffprobe + até 5 thumbs)
 - Buckets próprios: `fiap-x-upload-originais` (frio) e `fiap-x-upload-thumbs` (quente) — [ADR 001](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/001-storage-multi-tier.md)
-- Outbox/inbox — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
+- Outbox (`upload-video-atualizado`) / inbox (`processamento-video-atualizado`) — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
 - Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke via orquestração e2e
 - **Sem HTTPRoute público** — acesso via `bff`
 
-## Endpoints (esqueleto)
+## Endpoints
 
 | Método | Path | Auth |
 |--------|------|------|
 | `GET` | `/upload/health` | anônimo |
-
-Demais rotas de negócio e `SystemApi` entram nas próximas partes.
+| `POST` | `/upload/videos` | JWT |
+| `GET` | `/upload/videos?limit&cursor` | JWT |
+| `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
+| `POST` | `/upload/videos/{id}/cancelamentos` | JWT |
 
 ## Layout
 
 | Peça | Papel |
 |------|--------|
 | `src/Domain` | `Video`, `StatusVideo`, tags de thumb |
-| `src/Application` | Ports / casos de uso |
-| `src/Infrastructure` | DI e adapters |
-| `src/Api` | Controllers `Business/` e `SystemApi/` |
+| `src/Application` | UseCases MediatR + ports |
+| `src/Infrastructure` | EF, storage, FFmpeg, outbox/inbox, workers |
+| `src/Api` | Controllers `Business/` |
 | `docs/modelo-de-dados.md` | ER do serviço |
+| `docs/requestly/` | Collection Requestly |
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
-| `tests/IntegrationTests` | HTTP |
+| `tests/IntegrationTests` | HTTP + Testcontainers |
 | `terraform/` | Stub (recursos na Parte 3) |
 | `.github/workflows/` | CI dotnet + terraform |
 
 ## Local
 
+### Docker (API + worker + Postgres + fake-GCS + Pub/Sub)
+
 ```bash
-export NUGET_AUTH_TOKEN=…          # PAT read:packages
+cp .env.example .env
+# JWT_PUBLIC_KEY_FILE → PEM público do autenticacao-service
+# NUGET_AUTH_TOKEN → PAT read:packages (build da imagem)
+
+export NUGET_AUTH_TOKEN=…   # necessário no build
+docker compose --env-file .env --profile app up --build
+# API :8082  |  Postgres :5433  |  fake-GCS :4443  |  Pub/Sub :8085
+# UI emuladores: http://localhost:9090  (Storage + Pub/Sub)
+# health: GET http://localhost:8082/upload/health
+```
+
+Storage compartilhado via **fake-gcs**; Pub/Sub via emulador oficial (`PUBSUB_EMULATOR_HOST`). Compose usa **ffmpeg real** (`Media:UseStub=false`) — envie um MP4 válido para ver thumbs JPEG. UI: [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) em `:9090` (buckets + tópicos; subscription `debug-upload-video-atualizado` para puxar eventos do outbox).
+
+Requestly: collection em `docs/requestly/upload.requestly.json` (`uploadBaseUrl` + Bearer `{{token}}`). Environments compartilhados: [`e2e/docs/requestly/environments/fiap-x.requestly.json`](https://github.com/fiap-x-vcosta/e2e/blob/main/docs/requestly/environments/fiap-x.requestly.json).
+
+### `dotnet run` (processo único)
+
+```bash
+docker compose up db -d
 dotnet restore upload-service.sln
 dotnet run --project src/Api/Api.csproj
 # → http://localhost:8080/upload/health
-# Swagger: http://localhost:8080/swagger
 ```
+
+Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Development.json`).
 
 ## Chaves de mídia
 
 - Original: `{userId}/{videoId}/original`
-- Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`; tags de API `1s`, `-1s`, `1/2`, `2/5`, `4/5`)
+- Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`); listagem devolve URLs `/upload/videos/{id}/thumbs/{index}`

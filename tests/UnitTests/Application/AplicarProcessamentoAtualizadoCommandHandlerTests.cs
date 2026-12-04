@@ -1,0 +1,116 @@
+using Application.Abstractions.Persistence;
+using Application.Abstractions.Storage;
+using Application.Options;
+using Application.UseCases.Video.Commands.AplicarProcessamentoAtualizado;
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
+using Moq;
+
+namespace UnitTests.Application;
+
+public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
+{
+    [Fact]
+    public async Task Handle_Iniciado_MarcaProcessando()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.MarcarEnfileirado();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "iniciado", null),
+            CancellationToken.None);
+
+        Assert.Equal(StatusVideo.Processando, video.Status);
+    }
+
+    [Fact]
+    public async Task Handle_EventoDuplicado_Ignora()
+    {
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var videos = new Mock<IVideoRepository>(MockBehavior.Strict);
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "iniciado", null),
+            CancellationToken.None);
+
+        videos.Verify(v => v.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_Sucesso_RemoveOriginal()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.MarcarEnfileirado();
+        video.MarcarProcessando();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var storage = new Mock<IObjectStorage>();
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            storage.Object,
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "sucesso", null),
+            CancellationToken.None);
+
+        Assert.Equal(StatusVideo.Sucesso, video.Status);
+        storage.Verify(s => s.DeleteAsync(
+            "fiap-x-upload-originais",
+            video.ObjectKeyOriginal,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_Falha_RemoveOriginalEThumbs()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.MarcarEnfileirado();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var storage = new Mock<IObjectStorage>();
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            storage.Object,
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "falha", "x"),
+            CancellationToken.None);
+
+        Assert.Equal(StatusVideo.Falha, video.Status);
+        storage.Verify(
+            s => s.DeleteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(6));
+    }
+}

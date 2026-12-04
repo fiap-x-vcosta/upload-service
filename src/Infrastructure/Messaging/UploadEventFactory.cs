@@ -1,0 +1,52 @@
+using Application.Abstractions.Messaging;
+using BuildingBlocks.Events;
+using Domain.Entities;
+
+namespace Infrastructure.Messaging;
+
+public sealed class UploadEventFactory : IUploadEventFactory
+{
+    public OutboxMessage TriagemSucesso(Video video) =>
+        Create(video, UploadEtapa.Triagem, UploadResultado.Sucesso, motivo: null, signedReadUrl: null);
+
+    public OutboxMessage TriagemFalha(Video video, string motivo) =>
+        Create(video, UploadEtapa.Triagem, UploadResultado.Falha, motivo, signedReadUrl: null);
+
+    public OutboxMessage PersistenciaSucesso(Video video, string signedReadUrl) =>
+        Create(video, UploadEtapa.Persistencia, UploadResultado.Sucesso, motivo: null, signedReadUrl);
+
+    public OutboxMessage PersistenciaFalha(Video video, string motivo) =>
+        Create(video, UploadEtapa.Persistencia, UploadResultado.Falha, motivo, signedReadUrl: null);
+
+    private static OutboxMessage Create(
+        Video video,
+        UploadEtapa etapa,
+        UploadResultado resultado,
+        string? motivo,
+        string? signedReadUrl)
+    {
+        var envelope = new EventEnvelope<UploadVideoAtualizadoData>
+        {
+            EventId = Guid.NewGuid(),
+            Type = EventTypes.UploadVideoAtualizado,
+            Version = 1,
+            OccurredAt = DateTimeOffset.UtcNow,
+            Data = new UploadVideoAtualizadoData
+            {
+                VideoId = video.Id,
+                UserId = video.UserId,
+                Etapa = etapa,
+                Resultado = resultado,
+                Motivo = motivo,
+                SignedReadUrl = signedReadUrl
+            }
+        };
+
+        return OutboxMessage.Create(
+            envelope.EventId,
+            envelope.Type,
+            envelope.Version,
+            envelope.OccurredAt,
+            EventJson.Serialize(envelope));
+    }
+}

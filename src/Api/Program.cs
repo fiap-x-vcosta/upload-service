@@ -1,5 +1,7 @@
 using Api.Extensions;
 using BuildingBlocks.Http.Logging;
+using Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -10,6 +12,8 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+
+    TryLoadJwtPublicKey(builder);
 
     builder.Host.UseSerilog(DatadogLogging.Configure);
     builder.Services.AddApiServices(builder.Configuration);
@@ -22,11 +26,22 @@ try
     var app = builder.Build();
     app.UseApiConfiguration();
 
-    app.MapGet("/upload/health", () => Results.Ok("OK"));
+    if (builder.Configuration.GetValue("Hosting:MigrateOnStartup", true))
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+
+    app.MapGet("/upload/health", async (AppDbContext appDbContext) =>
+    {
+        var isDbOk = await appDbContext.Database.CanConnectAsync();
+        return isDbOk ? Results.Text("OK") : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    });
 
     await app.RunAsync();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Aplicação encerrada inesperadamente");
     throw;
@@ -34,6 +49,44 @@ catch (Exception ex)
 finally
 {
     await Log.CloseAndFlushAsync();
+}
+
+static void TryLoadJwtPublicKey(WebApplicationBuilder webApplicationBuilder)
+{
+    var configuredPath = webApplicationBuilder.Configuration["Jwt:Schemes:Usuario:PublicKeyPemFile"];
+    var candidates = new List<string>();
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        candidates.Add(configuredPath);
+    }
+
+    if (webApplicationBuilder.Environment.IsDevelopment())
+    {
+        candidates.Add(Path.GetFullPath(
+            Path.Combine(webApplicationBuilder.Environment.ContentRootPath, "..", "..", ".local", "jwt", "public.pem")));
+        candidates.Add(Path.GetFullPath(
+            Path.Combine(
+                webApplicationBuilder.Environment.ContentRootPath,
+                "..",
+                "..",
+                "..",
+                "autenticacao-service",
+                ".local",
+                "jwt",
+                "public.pem")));
+    }
+
+    var publicKeyPath = candidates.FirstOrDefault(File.Exists);
+    if (publicKeyPath is null)
+    {
+        return;
+    }
+
+    var publicPem = File.ReadAllText(publicKeyPath);
+    webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Jwt:Schemes:Usuario:PublicKeyPem"] = publicPem
+    });
 }
 
 public partial class Program;

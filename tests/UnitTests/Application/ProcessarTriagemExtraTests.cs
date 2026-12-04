@@ -1,0 +1,98 @@
+using Application.Abstractions.Media;
+using Application.Abstractions.Messaging;
+using Application.Abstractions.Persistence;
+using Application.Abstractions.Storage;
+using Application.Options;
+using Application.UseCases.Video.Commands.ProcessarTriagem;
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
+using Moq;
+
+namespace UnitTests.Application;
+
+public sealed class ProcessarTriagemExtraTests
+{
+    [Fact]
+    public async Task Handle_VideoAusente_RetornaFalse()
+    {
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Video?)null);
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IMediaInspector>(),
+            Mock.Of<IThumbGenerator>(),
+            Mock.Of<IUploadEventFactory>(),
+            Mock.Of<IOutboxRepository>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        Assert.False(await handler.Handle(new ProcessarTriagemCommand(Guid.NewGuid()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_DuracaoExcedida_Rejeita()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var storage = new Mock<IObjectStorage>();
+        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream(new byte[32]));
+        var inspector = new Mock<IMediaInspector>();
+        inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MediaProbeResult(true, 9999, null));
+        var events = new Mock<IUploadEventFactory>();
+        events.Setup(e => e.TriagemFalha(video, It.IsAny<string>()))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}"));
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            storage.Object,
+            inspector.Object,
+            Mock.Of<IThumbGenerator>(),
+            events.Object,
+            Mock.Of<IOutboxRepository>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        Assert.True(await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None));
+        Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
+    }
+
+    [Fact]
+    public async Task Handle_FalhaAoGerarThumb_MarcaFalhaAoPersistir()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var storage = new Mock<IObjectStorage>();
+        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream(new byte[32]));
+        var inspector = new Mock<IMediaInspector>();
+        inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MediaProbeResult(true, 10, null));
+        var thumbs = new Mock<IThumbGenerator>();
+        thumbs.Setup(t => t.ExtractJpegAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("ffmpeg down"));
+        var events = new Mock<IUploadEventFactory>();
+        events.Setup(e => e.PersistenciaFalha(video, It.IsAny<string>()))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}"));
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            storage.Object,
+            inspector.Object,
+            thumbs.Object,
+            events.Object,
+            Mock.Of<IOutboxRepository>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        Assert.True(await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None));
+        Assert.Equal(StatusVideo.FalhaAoPersistir, video.Status);
+    }
+}

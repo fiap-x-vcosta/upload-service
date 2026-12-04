@@ -16,7 +16,7 @@ Projeção de status do vídeo para listagem/histórico.
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
 
-Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`); tags só na API.
+Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`).
 
 ### StatusVideo (persistido como número)
 
@@ -36,16 +36,6 @@ Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calc
 
 - Original (frio `fiap-x-upload-originais`): `{userId}/{videoId}/original`
 - Thumb (quente `fiap-x-upload-thumbs`): `{userId}/{videoId}/thumbs/{index}.jpg` com `index` em `0..4`
-
-### Tags de thumb (só metadado / API)
-
-| Índice | Tag |
-|-------:|-----|
-| 0 | `1s` |
-| 1 | `-1s` |
-| 2 | `1/2` |
-| 3 | `2/5` |
-| 4 | `4/5` |
 
 ## Outbox
 

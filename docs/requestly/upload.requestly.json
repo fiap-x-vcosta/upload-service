@@ -1,0 +1,222 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "exportedAt": "2026-12-04T00:00:00.000Z",
+    "exportedUsing": "Requestly API Client"
+  },
+  "records": [
+    {
+      "id": "b1000001-0000-4000-8000-000000000001",
+      "name": "upload-service",
+      "type": "collection",
+      "parentId": null,
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: e2e/docs/requestly/environments/fiap-x.requestly.json (uploadBaseUrl, token, videoId)."
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000010",
+      "name": "01-health",
+      "type": "collection",
+      "parentId": "b1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "Health check (sem auth)."
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000011",
+      "name": "health",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000020",
+      "name": "02-videos",
+      "type": "collection",
+      "parentId": "b1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1",
+      "description": "Rotas JWT. Cole o token do autenticacao no environment (variável token)."
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000021",
+      "name": "POST upload",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "form",
+            "form": [
+              {
+                "id": 1,
+                "key": "file",
+                "value": "",
+                "isEnabled": true,
+                "type": "file"
+              }
+            ]
+          },
+          "contentType": "form"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000022",
+      "name": "GET list",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos?limit=20",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000023",
+      "name": "GET thumb 0",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/thumbs/0",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000024",
+      "name": "POST cancel",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/cancelamentos",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a3"
+    }
+  ],
+  "environments": [],
+  "packages": []
+}

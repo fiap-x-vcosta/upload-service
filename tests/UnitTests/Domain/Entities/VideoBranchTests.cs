@@ -1,0 +1,46 @@
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Exceptions;
+
+namespace UnitTests.Domain.Entities;
+
+public sealed class VideoBranchTests
+{
+    [Fact]
+    public void MarcarProcessando_ComCancelamentoSolicitado_NoOp()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.MarcarEnfileirado();
+        video.SolicitarCancelamento();
+        video.MarcarProcessando();
+        Assert.Equal(StatusVideo.CancelamentoSolicitado, video.Status);
+    }
+
+    [Fact]
+    public void MarcarFalhaAoPersistir_E_MotivoVazio()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.MarcarFalhaAoPersistir("storage");
+        Assert.Equal(StatusVideo.FalhaAoPersistir, video.Status);
+        Assert.Throws<ArgumentException>(() => Video.Criar(Guid.NewGuid()).RejeitarNaTriagem(" "));
+    }
+
+    [Fact]
+    public void TransicoesInvalidas_Lancam()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        video.RejeitarNaTriagem("x");
+        Assert.Throws<BusinessRuleException>(() => video.MarcarEnfileirado());
+        Assert.Throws<BusinessRuleException>(() => video.MarcarSucesso());
+    }
+
+    [Fact]
+    public void Outbox_MarkPublished_Idempotente()
+    {
+        var msg = OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}");
+        var at = DateTimeOffset.UtcNow;
+        msg.MarkPublished(at);
+        msg.MarkPublished(DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Equal(at, msg.PublishedAt);
+    }
+}
