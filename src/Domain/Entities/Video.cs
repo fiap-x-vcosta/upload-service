@@ -40,11 +40,6 @@ public sealed class Video
 
     public string ThumbObjectKey(int index) => ThumbTags.ObjectKey(UserId, Id, index);
 
-    public bool ThumbsDisponiveis => Status is StatusVideo.Enfileirado
-        or StatusVideo.Processando
-        or StatusVideo.CancelamentoSolicitado
-        or StatusVideo.Sucesso;
-
     public void RejeitarNaTriagem(string motivo)
     {
         EnsureStatus(StatusVideo.EmTriagem);

@@ -20,7 +20,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `GET` | `/upload/health` | anônimo |
 | `POST` | `/upload/videos` | JWT |
 | `GET` | `/upload/videos?limit&cursor` | JWT |
-| `GET` | `/upload/videos/{id}/thumbs/{tag}` | JWT |
+| `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
 | `POST` | `/upload/videos/{id}/cancelamentos` | JWT |
 
 ## Layout
@@ -72,4 +72,4 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 ## Chaves de mídia
 
 - Original: `{userId}/{videoId}/original`
-- Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`; tags de API `1s`, `-1s`, `1/2`, `2/5`, `4/5`)
+- Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`); listagem devolve URLs `/upload/videos/{id}/thumbs/{index}`

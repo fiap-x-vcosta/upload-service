@@ -52,7 +52,12 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
         Assert.Equal(JsonValueKind.Array, list.GetProperty("items").ValueKind);
         Assert.Equal("Enfileirado", list.GetProperty("items")[0].GetProperty("status").GetString());
 
-        var thumbResponse = await client.GetAsync($"/upload/videos/{videoId}/thumbs/1s");
+        var thumbs = list.GetProperty("items")[0].GetProperty("thumbs");
+        Assert.Equal(JsonValueKind.Array, thumbs.ValueKind);
+        Assert.Equal(5, thumbs.GetArrayLength());
+        Assert.Equal($"/upload/videos/{videoId}/thumbs/0", thumbs[0].GetString());
+
+        var thumbResponse = await client.GetAsync($"/upload/videos/{videoId}/thumbs/0");
         Assert.Equal(HttpStatusCode.OK, thumbResponse.StatusCode);
         Assert.Equal("image/jpeg", thumbResponse.Content.Headers.ContentType?.MediaType);
 

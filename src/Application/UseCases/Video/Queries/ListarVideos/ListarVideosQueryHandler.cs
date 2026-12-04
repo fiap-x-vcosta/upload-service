@@ -21,8 +21,24 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
             v.Status,
             v.MotivoFalha,
             v.CriadoEm,
-            ThumbTags.All.Select(tag => new ThumbListItem(tag, v.ThumbsDisponiveis)).ToArray())).ToArray();
+            ThumbUrls(v.Id, v.Status))).ToArray();
 
         return new ListarVideosResult(mapped, nextCursor);
+    }
+
+    private static IReadOnlyList<string> ThumbUrls(Guid videoId, StatusVideo status)
+    {
+        if (status is not (
+            StatusVideo.Enfileirado
+            or StatusVideo.Processando
+            or StatusVideo.CancelamentoSolicitado
+            or StatusVideo.Sucesso))
+        {
+            return [];
+        }
+
+        return Enumerable.Range(0, ThumbTags.Count)
+            .Select(i => $"/upload/videos/{videoId}/thumbs/{i}")
+            .ToArray();
     }
 }

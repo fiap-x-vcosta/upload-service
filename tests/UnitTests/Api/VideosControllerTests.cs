@@ -74,7 +74,7 @@ public sealed class VideosControllerTests
         _mediator.Setup(m => m.Send(It.IsAny<ObterThumbQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ObterThumbResult(new MemoryStream([1]), "image/jpeg"));
 
-        var result = await _controller.GetThumb(Guid.NewGuid(), "2%2F5", CancellationToken.None);
+        var result = await _controller.GetThumb(Guid.NewGuid(), 2, CancellationToken.None);
         Assert.IsType<FileStreamResult>(result);
     }
 

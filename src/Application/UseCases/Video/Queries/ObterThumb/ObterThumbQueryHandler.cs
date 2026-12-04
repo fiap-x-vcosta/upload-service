@@ -15,7 +15,11 @@ public sealed class ObterThumbQueryHandler(
 {
     public async Task<ObterThumbResult> Handle(ObterThumbQuery request, CancellationToken cancellationToken)
     {
-        var index = IndexOfTag(request.Tag);
+        if (request.Index is < 0 or >= ThumbTags.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request.Index), request.Index, "Índice de thumb inválido.");
+        }
+
         var video = await videos.GetByIdAsync(request.VideoId, cancellationToken)
             ?? throw new DomainNotFoundException("Vídeo não encontrado.");
 
@@ -24,12 +28,7 @@ public sealed class ObterThumbQueryHandler(
             throw new DomainNotFoundException("Vídeo não encontrado.");
         }
 
-        if (!video.ThumbsDisponiveis)
-        {
-            throw new DomainNotFoundException("Thumb não disponível.");
-        }
-
-        var key = video.ThumbObjectKey(index);
+        var key = video.ThumbObjectKey(request.Index);
         var exists = await storage.ExistsAsync(
             storageOptions.Value.ThumbsBucket,
             key,
@@ -44,18 +43,5 @@ public sealed class ObterThumbQueryHandler(
             key,
             cancellationToken);
         return new ObterThumbResult(stream, "image/jpeg");
-    }
-
-    private static int IndexOfTag(string tag)
-    {
-        for (var i = 0; i < ThumbTags.Count; i++)
-        {
-            if (string.Equals(ThumbTags.All[i], tag, StringComparison.Ordinal))
-            {
-                return i;
-            }
-        }
-
-        throw new ArgumentException("Tag de thumb inválida.", nameof(tag));
     }
 }

@@ -18,7 +18,6 @@ public sealed class VideoTests
         Assert.Equal(StatusVideo.EmTriagem, video.Status);
         Assert.Null(video.MotivoFalha);
         Assert.Equal($"{userId}/{video.Id}/original", video.ObjectKeyOriginal);
-        Assert.False(video.ThumbsDisponiveis);
         Assert.True(video.CriadoEm <= DateTime.UtcNow);
     }
 
@@ -40,13 +39,12 @@ public sealed class VideoTests
     }
 
     [Fact]
-    public void FluxoTriagemSucesso_HabilitaThumbs()
+    public void FluxoTriagemSucesso_MarcaEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid());
         video.MarcarEnfileirado();
 
         Assert.Equal(StatusVideo.Enfileirado, video.Status);
-        Assert.True(video.ThumbsDisponiveis);
     }
 
     [Fact]
@@ -57,7 +55,6 @@ public sealed class VideoTests
 
         Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
         Assert.Equal("muito longo", video.MotivoFalha);
-        Assert.False(video.ThumbsDisponiveis);
     }
 
     [Fact]

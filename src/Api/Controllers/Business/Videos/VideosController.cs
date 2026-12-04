@@ -44,16 +44,15 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
         return Ok(listPresenter.Present(result));
     }
 
-    [HttpGet("{videoId:guid}/thumbs/{*tag}")]
+    [HttpGet("{videoId:guid}/thumbs/{index:int}")]
     public async Task<IActionResult> GetThumb(
         Guid videoId,
-        string tag,
+        int index,
         CancellationToken cancellationToken)
     {
-        var decodedTag = Uri.UnescapeDataString(tag);
         var userId = GetUserId();
         var result = await mediator.Send(
-            new ObterThumbQuery(userId, videoId, decodedTag),
+            new ObterThumbQuery(userId, videoId, index),
             cancellationToken);
         return File(result.Content, result.ContentType);
     }

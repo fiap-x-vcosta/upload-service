@@ -152,14 +152,14 @@
     },
     {
       "id": "b1000001-0000-4000-8000-000000000023",
-      "name": "GET thumb 1s",
+      "name": "GET thumb 0",
       "type": "api",
       "parentId": "b1000001-0000-4000-8000-000000000020",
       "deleted": false,
       "data": {
         "type": "http",
         "request": {
-          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/thumbs/1s",
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/thumbs/0",
           "method": "GET",
           "headers": [
             {

@@ -12,6 +12,4 @@ public sealed record VideoListItem(
     StatusVideo Status,
     string? MotivoFalha,
     DateTime CriadoEm,
-    IReadOnlyList<ThumbListItem> Thumbs);
-
-public sealed record ThumbListItem(string Tag, bool Available);
+    IReadOnlyList<string> Thumbs);

@@ -17,12 +17,5 @@ public sealed record VideoListItemViewModel
 
     public DateTime CriadoEm { get; init; }
 
-    public required IReadOnlyList<ThumbViewModel> Thumbs { get; init; }
-}
-
-public sealed record ThumbViewModel
-{
-    public required string Tag { get; init; }
-
-    public bool Available { get; init; }
+    public required IReadOnlyList<string> Thumbs { get; init; }
 }

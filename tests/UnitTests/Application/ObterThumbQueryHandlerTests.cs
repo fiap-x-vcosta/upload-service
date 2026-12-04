@@ -12,15 +12,15 @@ namespace UnitTests.Application;
 public sealed class ObterThumbQueryHandlerTests
 {
     [Fact]
-    public async Task Handle_TagInvalida_Lanca()
+    public async Task Handle_IndiceInvalido_Lanca()
     {
         var handler = new ObterThumbQueryHandler(
             Mock.Of<IVideoRepository>(),
             Mock.Of<IObjectStorage>(),
             Options.Create(new StorageOptions()));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(
-            new ObterThumbQuery(Guid.NewGuid(), Guid.NewGuid(), "x"),
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => handler.Handle(
+            new ObterThumbQuery(Guid.NewGuid(), Guid.NewGuid(), 9),
             CancellationToken.None));
     }
 
@@ -38,7 +38,7 @@ public sealed class ObterThumbQueryHandlerTests
             .ReturnsAsync(new MemoryStream([1, 2]));
 
         var handler = new ObterThumbQueryHandler(videos.Object, storage.Object, Options.Create(new StorageOptions()));
-        var result = await handler.Handle(new ObterThumbQuery(video.UserId, video.Id, "1s"), CancellationToken.None);
+        var result = await handler.Handle(new ObterThumbQuery(video.UserId, video.Id, 0), CancellationToken.None);
         Assert.Equal("image/jpeg", result.ContentType);
     }
 
@@ -56,7 +56,7 @@ public sealed class ObterThumbQueryHandlerTests
             Options.Create(new StorageOptions()));
 
         await Assert.ThrowsAsync<DomainNotFoundException>(() => handler.Handle(
-            new ObterThumbQuery(Guid.NewGuid(), video.Id, "1s"),
+            new ObterThumbQuery(Guid.NewGuid(), video.Id, 0),
             CancellationToken.None));
     }
 }

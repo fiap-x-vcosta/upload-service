@@ -14,11 +14,7 @@ public sealed class VideoListPresenter
                 Status = i.Status.ToString(),
                 Motivo = i.MotivoFalha,
                 CriadoEm = i.CriadoEm,
-                Thumbs = i.Thumbs.Select(t => new ThumbViewModel
-                {
-                    Tag = t.Tag,
-                    Available = t.Available
-                }).ToArray()
+                Thumbs = i.Thumbs
             }).ToArray(),
             NextCursor = result.NextCursor
         };

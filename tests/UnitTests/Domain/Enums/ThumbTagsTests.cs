@@ -5,21 +5,9 @@ namespace UnitTests.Domain.Enums;
 public sealed class ThumbTagsTests
 {
     [Fact]
-    public void All_ContemCincoTagsCanonicas()
+    public void Count_EhCinco()
     {
         Assert.Equal(5, ThumbTags.Count);
-        Assert.Equal(["1s", "-1s", "1/2", "2/5", "4/5"], ThumbTags.All);
-    }
-
-    [Theory]
-    [InlineData(0, "1s")]
-    [InlineData(1, "-1s")]
-    [InlineData(2, "1/2")]
-    [InlineData(3, "2/5")]
-    [InlineData(4, "4/5")]
-    public void Tag_MapeiaIndice(int index, string tag)
-    {
-        Assert.Equal(tag, ThumbTags.Tag(index));
     }
 
     [Fact]
