@@ -16,8 +16,6 @@ public sealed class Video
 
     public string ObjectKeyOriginal => $"{UserId}/{Id}/original";
 
-    public IReadOnlyList<int> ThumbsGeradas { get; private set; } = Array.Empty<int>();
-
     private Video()
     {
     }
@@ -37,8 +35,7 @@ public sealed class Video
             UserId = userId,
             Status = StatusVideo.EmTriagem,
             MotivoFalha = null,
-            CriadoEm = DateTime.UtcNow,
-            ThumbsGeradas = Array.Empty<int>()
+            CriadoEm = DateTime.UtcNow
         };
     }
 

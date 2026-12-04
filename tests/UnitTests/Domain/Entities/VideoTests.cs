@@ -17,7 +17,6 @@ public sealed class VideoTests
         Assert.Equal(StatusVideo.EmTriagem, video.Status);
         Assert.Null(video.MotivoFalha);
         Assert.Equal($"{userId}/{video.Id}/original", video.ObjectKeyOriginal);
-        Assert.Empty(video.ThumbsGeradas);
         Assert.True(video.CriadoEm <= DateTime.UtcNow);
     }
 

@@ -13,11 +13,10 @@ Projeção de status do vídeo para listagem/histórico.
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
 | `MotivoFalha` | `text` null | rejeição/falha |
 | `CriadoEm` | `timestamptz` | UTC no aceite do upload |
-| `ThumbsGeradas` | `int[]` / jsonb | índices `0..4` gerados na triagem |
 
-Índice em `(UserId, CriadoEm)` para listagem paginada por cursor.
+Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
 
-Chaves de object storage **não** são colunas: calculadas no domínio a partir de `UserId` + `Id` (+ índice da thumb).
+Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`); tags só na API.
 
 ### StatusVideo (persistido como número)
 
