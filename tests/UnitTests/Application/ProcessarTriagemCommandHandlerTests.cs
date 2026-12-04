@@ -1,0 +1,101 @@
+using Application.Abstractions.Media;
+using Application.Abstractions.Messaging;
+using Application.Abstractions.Persistence;
+using Application.Abstractions.Storage;
+using Application.Options;
+using Application.UseCases.Video.Commands.ProcessarTriagem;
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
+using Moq;
+
+namespace UnitTests.Application;
+
+public sealed class ProcessarTriagemCommandHandlerTests
+{
+    [Fact]
+    public async Task Handle_RejeitaQuandoNaoDecodificavel()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+
+        var storage = new Mock<IObjectStorage>();
+        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream([1, 2, 3, 4]));
+
+        var inspector = new Mock<IMediaInspector>();
+        inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MediaProbeResult(false, 0, "Formato de vídeo não suportado."));
+
+        var outbox = new Mock<IOutboxRepository>();
+        var events = new Mock<IUploadEventFactory>();
+        events.Setup(e => e.TriagemFalha(video, It.IsAny<string>()))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "upload-video-atualizado", 1, DateTimeOffset.UtcNow, "{}"));
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            storage.Object,
+            inspector.Object,
+            Mock.Of<IThumbGenerator>(),
+            events.Object,
+            outbox.Object,
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        var ok = await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None);
+
+        Assert.True(ok);
+        Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
+        storage.Verify(s => s.DeleteAsync(
+            "fiap-x-upload-originais",
+            video.ObjectKeyOriginal,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_Sucesso_EnfileiraEPublicaOutbox()
+    {
+        var video = Video.Criar(Guid.NewGuid());
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+
+        var storage = new Mock<IObjectStorage>();
+        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream(new byte[32]));
+        storage.Setup(s => s.CreateSignedReadUrlAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("https://signed");
+
+        var inspector = new Mock<IMediaInspector>();
+        inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MediaProbeResult(true, 12, null));
+
+        var thumbs = new Mock<IThumbGenerator>();
+        thumbs.Setup(t => t.ExtractJpegAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([0xFF, 0xD8, 0xFF, 0xD9]);
+
+        var outbox = new Mock<IOutboxRepository>();
+        var events = new Mock<IUploadEventFactory>();
+        events.Setup(e => e.TriagemSucesso(video))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}"));
+        events.Setup(e => e.PersistenciaSucesso(video, "https://signed"))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}"));
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            storage.Object,
+            inspector.Object,
+            thumbs.Object,
+            events.Object,
+            outbox.Object,
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()));
+
+        var ok = await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None);
+
+        Assert.True(ok);
+        Assert.Equal(StatusVideo.Enfileirado, video.Status);
+        outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+}

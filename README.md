@@ -6,44 +6,55 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Escopo
 
-- Aceite de upload e projeção de status (`StatusVideo`)
+- Aceite HTTP W1 (`EmTriagem` + **202**) e worker de triagem (ffprobe + até 5 thumbs)
 - Buckets próprios: `fiap-x-upload-originais` (frio) e `fiap-x-upload-thumbs` (quente) — [ADR 001](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/001-storage-multi-tier.md)
-- Outbox/inbox — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
+- Outbox (`upload-video-atualizado`) / inbox (`processamento-video-atualizado`) — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
 - Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke via orquestração e2e
 - **Sem HTTPRoute público** — acesso via `bff`
 
-## Endpoints (esqueleto)
+## Endpoints
 
 | Método | Path | Auth |
 |--------|------|------|
 | `GET` | `/upload/health` | anônimo |
-
-Demais rotas de negócio e `SystemApi` entram nas próximas partes.
+| `POST` | `/upload/videos` | JWT |
+| `GET` | `/upload/videos?limit&cursor` | JWT |
+| `GET` | `/upload/videos/{id}/thumbs/{tag}` | JWT |
+| `POST` | `/upload/videos/{id}/cancelamentos` | JWT |
 
 ## Layout
 
 | Peça | Papel |
 |------|--------|
 | `src/Domain` | `Video`, `StatusVideo`, tags de thumb |
-| `src/Application` | Ports / casos de uso |
-| `src/Infrastructure` | DI e adapters |
-| `src/Api` | Controllers `Business/` e `SystemApi/` |
+| `src/Application` | UseCases MediatR + ports |
+| `src/Infrastructure` | EF, storage, FFmpeg, outbox/inbox, workers |
+| `src/Api` | Controllers `Business/` |
 | `docs/modelo-de-dados.md` | ER do serviço |
+| `docs/requestly/` | Collection Requestly |
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
-| `tests/IntegrationTests` | HTTP |
+| `tests/IntegrationTests` | HTTP + Testcontainers |
 | `terraform/` | Stub (recursos na Parte 3) |
 | `.github/workflows/` | CI dotnet + terraform |
 
 ## Local
 
 ```bash
+cp .env.example .env
+# preencha JWT_PUBLIC_KEY_PEM (espelho do autenticacao-service) e NUGET_AUTH_TOKEN
+
 export NUGET_AUTH_TOKEN=…          # PAT read:packages
 dotnet restore upload-service.sln
 dotnet run --project src/Api/Api.csproj
 # → http://localhost:8080/upload/health
 # Swagger: http://localhost:8080/swagger
+
+docker compose --profile app up --build
+# API :8082  |  Postgres :5433
 ```
+
+Development usa storage/PubSub in-memory por padrão (`appsettings.Development.json`). Com `Hosting:RunWorkers=true`, o mesmo host roda triagem + outbox relay + consumer.
 
 ## Chaves de mídia
 

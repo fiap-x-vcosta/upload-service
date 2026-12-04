@@ -1,0 +1,26 @@
+using Infrastructure.Storage;
+
+namespace UnitTests.Infrastructure;
+
+public sealed class InMemoryObjectStorageTests
+{
+    [Fact]
+    public async Task Upload_Exists_OpenRead_Delete_Roundtrip()
+    {
+        var storage = new InMemoryObjectStorage();
+        await using var upload = new MemoryStream([9, 8, 7]);
+        await storage.UploadAsync("b", "k", upload, "application/octet-stream");
+
+        Assert.True(await storage.ExistsAsync("b", "k"));
+        await using var read = await storage.OpenReadAsync("b", "k");
+        var buffer = new byte[3];
+        Assert.Equal(3, await read.ReadAsync(buffer));
+        Assert.Equal(new byte[] { 9, 8, 7 }, buffer);
+
+        var url = await storage.CreateSignedReadUrlAsync("b", "k", TimeSpan.FromDays(7));
+        Assert.Contains("memory://b/k", url, StringComparison.Ordinal);
+
+        await storage.DeleteAsync("b", "k");
+        Assert.False(await storage.ExistsAsync("b", "k"));
+    }
+}

@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "exportedAt": "2026-12-04T00:00:00.000Z",
+    "exportedUsing": "Requestly API Client"
+  },
+  "records": [
+    {
+      "id": "b1000001-0000-4000-8000-000000000001",
+      "name": "upload-service",
+      "type": "collection",
+      "parentId": null,
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: Docker (localhost:8082), Local (dotnet run :8080). JWT do autenticacao-service."
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000010",
+      "name": "01-health",
+      "type": "collection",
+      "parentId": "b1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000011",
+      "name": "health",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/upload/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000020",
+      "name": "02-videos",
+      "type": "collection",
+      "parentId": "b1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "bearer",
+          "bearer": "{{accessToken}}"
+        }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000021",
+      "name": "upload",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/upload/videos",
+          "method": "POST",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "multipart",
+            "multipart": [
+              {
+                "name": "file",
+                "type": "file",
+                "value": ""
+              }
+            ]
+          },
+          "contentType": "multipart"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000022",
+      "name": "list",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/upload/videos?limit=20",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000023",
+      "name": "thumb",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/upload/videos/{{videoId}}/thumbs/1s",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000024",
+      "name": "cancel",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/upload/videos/{{videoId}}/cancelamentos",
+          "method": "POST",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a3"
+    }
+  ]
+}

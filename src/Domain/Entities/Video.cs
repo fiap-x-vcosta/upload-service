@@ -1,4 +1,5 @@
 using Domain.Enums;
+using Domain.Exceptions;
 
 namespace Domain.Entities;
 
@@ -27,11 +28,9 @@ public sealed class Video
             throw new ArgumentException("UserId inválido.", nameof(userId));
         }
 
-        var id = Guid.NewGuid();
-
         return new Video
         {
-            Id = id,
+            Id = Guid.NewGuid(),
             UserId = userId,
             Status = StatusVideo.EmTriagem,
             MotivoFalha = null,
@@ -40,4 +39,94 @@ public sealed class Video
     }
 
     public string ThumbObjectKey(int index) => ThumbTags.ObjectKey(UserId, Id, index);
+
+    public bool ThumbsDisponiveis => Status is StatusVideo.Enfileirado
+        or StatusVideo.Processando
+        or StatusVideo.CancelamentoSolicitado
+        or StatusVideo.Sucesso;
+
+    public void RejeitarNaTriagem(string motivo)
+    {
+        EnsureStatus(StatusVideo.EmTriagem);
+        EnsureMotivo(motivo);
+        Status = StatusVideo.RejeitadoNaTriagem;
+        MotivoFalha = motivo;
+    }
+
+    public void MarcarFalhaAoPersistir(string motivo)
+    {
+        EnsureStatus(StatusVideo.EmTriagem);
+        EnsureMotivo(motivo);
+        Status = StatusVideo.FalhaAoPersistir;
+        MotivoFalha = motivo;
+    }
+
+    public void MarcarEnfileirado()
+    {
+        EnsureStatus(StatusVideo.EmTriagem);
+        Status = StatusVideo.Enfileirado;
+        MotivoFalha = null;
+    }
+
+    public void MarcarProcessando()
+    {
+        if (Status is StatusVideo.CancelamentoSolicitado)
+        {
+            return;
+        }
+
+        EnsureStatus(StatusVideo.Enfileirado);
+        Status = StatusVideo.Processando;
+    }
+
+    public void MarcarSucesso()
+    {
+        EnsureStatus(StatusVideo.Processando, StatusVideo.CancelamentoSolicitado);
+        Status = StatusVideo.Sucesso;
+        MotivoFalha = null;
+    }
+
+    public void MarcarFalha(string motivo)
+    {
+        EnsureMotivo(motivo);
+        EnsureStatus(
+            StatusVideo.Enfileirado,
+            StatusVideo.Processando,
+            StatusVideo.CancelamentoSolicitado);
+        Status = StatusVideo.Falha;
+        MotivoFalha = motivo;
+    }
+
+    public void SolicitarCancelamento()
+    {
+        EnsureStatus(StatusVideo.Enfileirado, StatusVideo.Processando);
+        Status = StatusVideo.CancelamentoSolicitado;
+    }
+
+    public void MarcarCancelado()
+    {
+        EnsureStatus(
+            StatusVideo.Enfileirado,
+            StatusVideo.Processando,
+            StatusVideo.CancelamentoSolicitado);
+        Status = StatusVideo.Cancelado;
+        MotivoFalha = null;
+    }
+
+    private void EnsureStatus(params StatusVideo[] allowed)
+    {
+        if (Array.IndexOf(allowed, Status) < 0)
+        {
+            throw new BusinessRuleException(
+                $"Transição inválida a partir de '{Status}'.");
+        }
+    }
+
+    private static void EnsureMotivo(string motivo)
+    {
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ArgumentException("Motivo inválido.", nameof(motivo));
+        }
+    }
 }

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Api.Presenters;
+using BuildingBlocks.Http.Auth;
 using BuildingBlocks.Http.ProblemDetails;
 using Domain.Exceptions;
 using Infrastructure.DependencyInjection;
@@ -11,8 +13,13 @@ public static class ServiceCollectionExtensions
     {
         services.AddInfrastructure(configuration);
 
+        services.AddScoped<VideoListPresenter>();
+
         services.AddMediatR(cfg =>
-            cfg.RegisterServicesFromAssembly(typeof(Application.Abstractions.Persistence.IVideoRepository).Assembly));
+            cfg.RegisterServicesFromAssembly(
+                typeof(Application.UseCases.Video.Commands.AceitarUpload.AceitarUploadCommand).Assembly));
+
+        services.AddBuildingBlocksJwtAuthentication(configuration);
 
         services.AddBuildingBlocksProblemDetails(options =>
         {
@@ -31,7 +38,5 @@ public static class ServiceCollectionExtensions
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
-
-        services.AddAuthorization();
     }
 }
