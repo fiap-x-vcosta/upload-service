@@ -22,8 +22,9 @@ Serviço de upload, triagem, thumbs de catálogo e projeção de status do siste
 | `tests/IntegrationTests` | HTTP (+ Testcontainers quando a persistência existir) |
 | `docs/modelo-de-dados.md` | ER (`Video`, Outbox, Inbox) + chaves de object storage |
 | `terraform/` | Cloud SQL + buckets frio/quente + Pub/Sub sub/DLQ + SM |
-| `k8s/` | ClusterIP + WI; sem HTTPRoute público |
-| `.github/workflows/` | `ci-dotnet` + `ci-terraform`; `tf-apply` / `tf-destroy` |
+| `k8s/` | API + worker (mesma imagem), ClusterIP, WI, HPA; sem HTTPRoute público |
+| `Dockerfile` | BuildKit + secret `nuget_token` + ffmpeg |
+| `.github/workflows/` | `ci-dotnet` + `ci-terraform`; `build-push`; `deploy` / `tf-*` manuais |
 | `nuget.config` | `building-blocks` → GitHub Packages (`%NUGET_AUTH_TOKEN%`) |
 
 Dependências apontam para dentro. Sem comentários narrativos em C#. Sem HTTPRoute público neste serviço. Apply/destroy/deploy GCP só com confirmação humana. Smoke canônico via e2e.
