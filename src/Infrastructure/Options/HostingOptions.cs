@@ -6,5 +6,7 @@ public sealed class HostingOptions
 
     public bool RunWorkers { get; set; } = true;
 
+    public bool MigrateOnStartup { get; set; } = true;
+
     public string ProcessamentoSubscriptionId { get; set; } = "upload-processamento-video-atualizado";
 }

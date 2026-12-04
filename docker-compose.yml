@@ -67,6 +67,7 @@ services:
       PubSub__UseInMemory: "true"
       PubSub__ProjectId: local
       Hosting__RunWorkers: "false"
+      Hosting__MigrateOnStartup: "true"
       STORAGE_EMULATOR_HOST: fake-gcs:4443
       DD_SERVICE: upload-service
       DD_ENV: local
@@ -76,6 +77,12 @@ services:
       DD_AGENT_HOST: ${DD_AGENT_HOST:-127.0.0.1}
     volumes:
       - ${JWT_PUBLIC_KEY_FILE:?JWT_PUBLIC_KEY_FILE is required}:/secrets/jwt-public.pem:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/upload/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     depends_on:
       db:
         condition: service_healthy
@@ -92,6 +99,7 @@ services:
     environment:
       <<: *app-env
       Hosting__RunWorkers: "true"
+      Hosting__MigrateOnStartup: "false"
       DD_SERVICE: upload-worker
     volumes:
       - ${JWT_PUBLIC_KEY_FILE:?JWT_PUBLIC_KEY_FILE is required}:/secrets/jwt-public.pem:ro
@@ -100,6 +108,8 @@ services:
         condition: service_healthy
       gcs-init:
         condition: service_completed_successfully
+      api:
+        condition: service_healthy
 
 secrets:
   nuget_token:

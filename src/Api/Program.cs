@@ -26,8 +26,9 @@ try
     var app = builder.Build();
     app.UseApiConfiguration();
 
-    using (var scope = app.Services.CreateScope())
+    if (builder.Configuration.GetValue("Hosting:MigrateOnStartup", true))
     {
+        using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
     }
