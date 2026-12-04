@@ -36,7 +36,9 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
 | `tests/IntegrationTests` | HTTP + Testcontainers |
 | `terraform/` | Cloud SQL, buckets frio/quente, Pub/Sub sub+DLQ, SM |
-| `.github/workflows/` | CI dotnet + terraform; `tf-apply` / `tf-destroy` manuais |
+| `k8s/` | Deployments API+worker (mesma imagem), Service ClusterIP, HPA, KSA — **sem** HTTPRoute público |
+| `Dockerfile` | Multi-stage .NET 8 + ffmpeg + secret NuGet BuildKit |
+| `.github/workflows/` | CI dotnet + terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
 
 ## Local
 
@@ -74,6 +76,18 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 - Original: `{userId}/{videoId}/original`
 - Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`); listagem devolve URLs `/upload/videos/{id}/thumbs/{index}`
 
+## Kubernetes
+
+- Namespace `fiap-x`; Service ClusterIP só na API; Workload Identity KSA→GSA `upload-service@fiap-x-vcosta.iam.gserviceaccount.com`
+- Dois Deployments, **mesma imagem** `upload-service`:
+  - `upload-service` — HTTP + migrate (`Hosting__RunWorkers=false`)
+  - `upload-worker` — triagem / outbox / inbox (`Hosting__RunWorkers=true`, sem migrate)
+- Sidecars: Cloud SQL Auth Proxy (privado) + Datadog agent
+- JWT via JWKS interno: `http://autenticacao-service.fiap-x.svc.cluster.local/autenticacao/.well-known/jwks.json`
+- **Sem** `HTTPRoute` / `HealthCheckPolicy` — API só interna ao cluster (entrada pública = `/bff`)
+- Deploy manual (`workflow_dispatch`) sincroniza Secret a partir de org secrets + SM `upload-service-app-config`; aplica os dois Deployments; smoke `in-cluster` no health da API
+- Orquestração canônica da janela = e2e `demo-up` / `demo-down`
+
 ## Infra GCP (Terraform)
 
 - Cloud SQL Postgres 16 privada (`db-f1-micro`, ZONAL, backups off); database/usuário `upload`
@@ -81,7 +95,7 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 - Pub/Sub: publisher em `upload-video-atualizado`; subscription `upload-processamento-video-atualizado` + DLQ (ids do catálogo; tópicos sobem com [`infra-events`](https://github.com/fiap-x-vcosta/infra-events))
 - Secret Manager `upload-service-app-config` (JSON): `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
 - Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
-- Smoke canônico: orquestração e2e
+- Deploy GKE + smoke canônico: orquestração e2e
 
 ```bash
 cd terraform
