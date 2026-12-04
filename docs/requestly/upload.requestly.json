@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: Docker (localhost:8082), Local (dotnet run :8080). Preencha token (JWT do autenticacao-service)."
+      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: e2e/docs/requestly/environments/fiap-x.requestly.json (uploadBaseUrl, token, videoId)."
     },
     {
       "id": "b1000001-0000-4000-8000-000000000010",
@@ -42,7 +42,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/upload/health",
+          "url": "{{uploadBaseUrl}}/upload/health",
           "method": "GET",
           "headers": [],
           "queryParams": [],
@@ -81,7 +81,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/upload/videos",
+          "url": "{{uploadBaseUrl}}/upload/videos",
           "method": "POST",
           "headers": [
             {
@@ -126,7 +126,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/upload/videos?limit=20",
+          "url": "{{uploadBaseUrl}}/upload/videos?limit=20",
           "method": "GET",
           "headers": [
             {
@@ -159,7 +159,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/upload/videos/{{videoId}}/thumbs/1s",
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/thumbs/1s",
           "method": "GET",
           "headers": [
             {
@@ -192,7 +192,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/upload/videos/{{videoId}}/cancelamentos",
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/cancelamentos",
           "method": "POST",
           "headers": [
             {
@@ -217,43 +217,6 @@
       "rank": "a3"
     }
   ],
-  "environments": [
-    {
-      "id": "b1000001-0000-4000-8000-0000000000e1",
-      "name": "Docker",
-      "variables": {
-        "baseUrl": {
-          "type": "string",
-          "syncValue": "http://localhost:8082"
-        },
-        "token": {
-          "type": "secret",
-          "syncValue": ""
-        },
-        "videoId": {
-          "type": "string",
-          "syncValue": ""
-        }
-      }
-    },
-    {
-      "id": "b1000001-0000-4000-8000-0000000000e2",
-      "name": "Local",
-      "variables": {
-        "baseUrl": {
-          "type": "string",
-          "syncValue": "http://localhost:8080"
-        },
-        "token": {
-          "type": "secret",
-          "syncValue": ""
-        },
-        "videoId": {
-          "type": "string",
-          "syncValue": ""
-        }
-      }
-    }
-  ],
+  "environments": [],
   "packages": []
 }

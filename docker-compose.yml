@@ -41,6 +41,40 @@ services:
           -H "Content-Type: application/json" \
           -d '{"name":"fiap-x-upload-thumbs"}' || true
 
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud beta emulators pubsub start
+      --host-port=0.0.0.0:8085
+      --project=${PUBSUB_PROJECT_ID:-local}
+    ports:
+      - "8085:8085"
+
+  pubsub-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - pubsub
+    environment:
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:-local}
+    volumes:
+      - ./scripts/init-pubsub-emulator.sh:/init-pubsub-emulator.sh:ro
+    entrypoint: ["/bin/sh", "/init-pubsub-emulator.sh"]
+    restart: "no"
+
+  gcp-emulator-ui:
+    image: ghcr.io/drehelis/gcp-emulator-ui:main
+    ports:
+      - "9090:80"
+    environment:
+      PUBSUB_EMULATOR_URL: pubsub:8085
+      STORAGE_EMULATOR_URL: fake-gcs:4443
+    depends_on:
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
+
   api:
     profiles:
       - app
@@ -63,9 +97,10 @@ services:
       Storage__EmulatorHost: http://fake-gcs:4443
       Storage__OriginaisBucket: fiap-x-upload-originais
       Storage__ThumbsBucket: fiap-x-upload-thumbs
-      Media__UseStub: "true"
-      PubSub__UseInMemory: "true"
-      PubSub__ProjectId: local
+      Media__UseStub: "false"
+      PubSub__UseInMemory: "false"
+      PubSub__ProjectId: ${PUBSUB_PROJECT_ID:-local}
+      PUBSUB_EMULATOR_HOST: pubsub:8085
       Hosting__RunWorkers: "false"
       Hosting__MigrateOnStartup: "true"
       STORAGE_EMULATOR_HOST: fake-gcs:4443
@@ -88,6 +123,8 @@ services:
         condition: service_healthy
       gcs-init:
         condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
 
   worker:
     profiles:
@@ -107,6 +144,8 @@ services:
       db:
         condition: service_healthy
       gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
         condition: service_completed_successfully
       api:
         condition: service_healthy

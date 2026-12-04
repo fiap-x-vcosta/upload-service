@@ -40,7 +40,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Local
 
-### Docker (API + worker + Postgres + fake-GCS)
+### Docker (API + worker + Postgres + fake-GCS + Pub/Sub)
 
 ```bash
 cp .env.example .env
@@ -49,11 +49,14 @@ cp .env.example .env
 
 export NUGET_AUTH_TOKEN=…   # necessário no build
 docker compose --env-file .env --profile app up --build
-# API :8082  |  Postgres :5433  |  fake-GCS :4443
+# API :8082  |  Postgres :5433  |  fake-GCS :4443  |  Pub/Sub :8085
+# UI emuladores: http://localhost:9090  (Storage + Pub/Sub)
 # health: GET http://localhost:8082/upload/health
 ```
 
-Storage é compartilhado via **fake-gcs** (api e worker em containers separados). `Media:UseStub=true` no compose aceita qualquer arquivo ≥16 bytes na triagem (sem precisar de MP4 real). Requestly: `docs/requestly/upload.requestly.json` com `baseUrl=http://localhost:8082` e Bearer JWT emitido pelo `autenticacao-service`.
+Storage compartilhado via **fake-gcs**; Pub/Sub via emulador oficial (`PUBSUB_EMULATOR_HOST`). Compose usa **ffmpeg real** (`Media:UseStub=false`) — envie um MP4 válido para ver thumbs JPEG. UI: [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) em `:9090` (buckets + tópicos; subscription `debug-upload-video-atualizado` para puxar eventos do outbox).
+
+Requestly: collection em `docs/requestly/upload.requestly.json` (`uploadBaseUrl` + Bearer `{{token}}`). Environments compartilhados: [`e2e/docs/requestly/environments/fiap-x.requestly.json`](https://github.com/fiap-x-vcosta/e2e/blob/main/docs/requestly/environments/fiap-x.requestly.json).
 
 ### `dotnet run` (processo único)
 
