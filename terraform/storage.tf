@@ -11,6 +11,11 @@ resource "google_storage_bucket" "access_logs" {
     enabled = true
   }
 
+  logging {
+    log_bucket        = "${var.originais_bucket_name}-logs"
+    log_object_prefix = "self"
+  }
+
   labels = {
     service = "upload-service"
     purpose = "access-logs"
