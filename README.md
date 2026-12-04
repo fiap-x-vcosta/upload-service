@@ -35,8 +35,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `docs/requestly/` | Collection Requestly |
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
 | `tests/IntegrationTests` | HTTP + Testcontainers |
-| `terraform/` | Stub (recursos na Parte 3) |
-| `.github/workflows/` | CI dotnet + terraform |
+| `terraform/` | Cloud SQL, buckets frio/quente, Pub/Sub sub+DLQ, SM |
+| `.github/workflows/` | CI dotnet + terraform; `tf-apply` / `tf-destroy` manuais |
 
 ## Local
 
@@ -73,3 +73,19 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 
 - Original: `{userId}/{videoId}/original`
 - Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`); listagem devolve URLs `/upload/videos/{id}/thumbs/{index}`
+
+## Infra GCP (Terraform)
+
+- Cloud SQL Postgres 16 privada (`db-f1-micro`, ZONAL, backups off); database/usuário `upload`
+- Buckets Standard (ADR 001): `fiap-x-upload-originais` (frio), `fiap-x-upload-thumbs` (quente); IAM `objectAdmin` na SA `upload-service`
+- Pub/Sub: publisher em `upload-video-atualizado`; subscription `upload-processamento-video-atualizado` + DLQ (tópicos em [`infra-events`](https://github.com/fiap-x-vcosta/infra-events))
+- Secret Manager `upload-service-app-config` (JSON): `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
+- Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
+- Smoke canônico: orquestração e2e
+
+```bash
+cd terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
+```
