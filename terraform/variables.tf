@@ -9,3 +9,33 @@ variable "region" {
   description = "Região primária."
   default     = "us-central1"
 }
+
+variable "db_instance_name" {
+  type        = string
+  description = "Nome da instância Cloud SQL deste serviço."
+  default     = "upload-service-pg"
+}
+
+variable "db_tier" {
+  type        = string
+  description = "Tier da instância Cloud SQL."
+  default     = "db-f1-micro"
+}
+
+variable "originais_bucket_name" {
+  type        = string
+  description = "Bucket frio do vídeo original."
+  default     = "fiap-x-upload-originais"
+}
+
+variable "thumbs_bucket_name" {
+  type        = string
+  description = "Bucket quente das thumbs de catálogo."
+  default     = "fiap-x-upload-thumbs"
+}
+
+variable "pubsub_max_delivery_attempts" {
+  type        = number
+  description = "Tentativas antes da DLQ (mínimo GCP = 5)."
+  default     = 5
+}
