@@ -48,4 +48,4 @@ dotnet run --project src/Api/Api.csproj
 ## Chaves de mídia
 
 - Original: `{userId}/{videoId}/original`
-- Thumbs: `{userId}/{videoId}/thumbs/{tagSlug}.jpg` (`1s`, `-1s`, `1/2`, `2/5`, `4/5`)
+- Thumbs: `{userId}/{videoId}/thumbs/{index}.jpg` (`0..4`; tags de API `1s`, `-1s`, `1/2`, `2/5`, `4/5`)

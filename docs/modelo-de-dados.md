@@ -11,12 +11,13 @@ Projeção de status do vídeo para listagem/histórico.
 | `Id` | `uuid` | PK |
 | `UserId` | `uuid` | dono; filtro de listagem |
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
-| `Motivo` | `text` null | rejeição/falha |
+| `MotivoFalha` | `text` null | rejeição/falha |
 | `CriadoEm` | `timestamptz` | UTC no aceite do upload |
-| `ObjectKeyOriginal` | `text` | `{userId}/{videoId}/original` no bucket frio |
-| `ThumbTags` | `text[]` / jsonb | tags geradas na triagem (`1s`, `-1s`, `1/2`, `2/5`, `4/5`) |
+| `ThumbsGeradas` | `int[]` / jsonb | índices `0..4` gerados na triagem |
 
 Índice em `(UserId, CriadoEm)` para listagem paginada por cursor.
+
+Chaves de object storage **não** são colunas: calculadas no domínio a partir de `UserId` + `Id` (+ índice da thumb).
 
 ### StatusVideo (persistido como número)
 
@@ -35,7 +36,17 @@ Projeção de status do vídeo para listagem/histórico.
 ### Chaves de object storage
 
 - Original (frio `fiap-x-upload-originais`): `{userId}/{videoId}/original`
-- Thumb (quente `fiap-x-upload-thumbs`): `{userId}/{videoId}/thumbs/{tagSlug}.jpg`
+- Thumb (quente `fiap-x-upload-thumbs`): `{userId}/{videoId}/thumbs/{index}.jpg` com `index` em `0..4`
+
+### Tags de thumb (só metadado / API)
+
+| Índice | Tag |
+|-------:|-----|
+| 0 | `1s` |
+| 1 | `-1s` |
+| 2 | `1/2` |
+| 3 | `2/5` |
+| 4 | `4/5` |
 
 ## Outbox
 

@@ -10,13 +10,13 @@ public sealed class Video
 
     public StatusVideo Status { get; private set; }
 
-    public string? Motivo { get; private set; }
+    public string? MotivoFalha { get; private set; }
 
     public DateTime CriadoEm { get; private set; }
 
-    public string ObjectKeyOriginal { get; private set; } = string.Empty;
+    public string ObjectKeyOriginal => $"{UserId}/{Id}/original";
 
-    public IReadOnlyList<string> ThumbTags { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<int> ThumbsGeradas { get; private set; } = Array.Empty<int>();
 
     private Video()
     {
@@ -36,10 +36,11 @@ public sealed class Video
             Id = id,
             UserId = userId,
             Status = StatusVideo.EmTriagem,
-            Motivo = null,
+            MotivoFalha = null,
             CriadoEm = DateTime.UtcNow,
-            ObjectKeyOriginal = $"{userId}/{id}/original",
-            ThumbTags = Array.Empty<string>()
+            ThumbsGeradas = Array.Empty<int>()
         };
     }
+
+    public string ThumbObjectKey(int index) => ThumbTags.ObjectKey(UserId, Id, index);
 }
