@@ -1,0 +1,75 @@
+# Modelo de dados — `upload-service`
+
+Persistência: PostgreSQL (Cloud SQL na GCP; Postgres local nos testes). Object storage: buckets `fiap-x-upload-originais` (frio) e `fiap-x-upload-thumbs` (quente). Outbox/inbox conforme [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md).
+
+## Video
+
+Projeção de status do vídeo para listagem/histórico.
+
+| Coluna | Tipo | Regras |
+|--------|------|--------|
+| `Id` | `uuid` | PK |
+| `UserId` | `uuid` | dono; filtro de listagem |
+| `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
+| `MotivoFalha` | `text` null | rejeição/falha |
+| `CriadoEm` | `timestamptz` | UTC no aceite do upload |
+
+Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
+
+Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`); tags só na API.
+
+### StatusVideo (persistido como número)
+
+| Valor | Nome |
+|------:|------|
+| 0 | `EmTriagem` |
+| 1 | `RejeitadoNaTriagem` |
+| 2 | `FalhaAoPersistir` |
+| 3 | `Enfileirado` |
+| 4 | `Processando` |
+| 5 | `CancelamentoSolicitado` |
+| 6 | `Sucesso` |
+| 7 | `Falha` |
+| 8 | `Cancelado` |
+
+### Chaves de object storage
+
+- Original (frio `fiap-x-upload-originais`): `{userId}/{videoId}/original`
+- Thumb (quente `fiap-x-upload-thumbs`): `{userId}/{videoId}/thumbs/{index}.jpg` com `index` em `0..4`
+
+### Tags de thumb (só metadado / API)
+
+| Índice | Tag |
+|-------:|-----|
+| 0 | `1s` |
+| 1 | `-1s` |
+| 2 | `1/2` |
+| 3 | `2/5` |
+| 4 | `4/5` |
+
+## Outbox
+
+Intenção de publicação no Pub/Sub na mesma transação do estado de domínio ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
+
+| Coluna | Tipo | Regras |
+|--------|------|--------|
+| `Id` | `uuid` | PK |
+| `EventId` | `uuid` | idempotência do envelope |
+| `Type` | `text` | nome do tópico / tipo do catálogo |
+| `Version` | `int` | versão do contrato |
+| `OccurredAt` | `timestamptz` | UTC |
+| `Payload` | `jsonb` | envelope completo |
+| `PublishedAt` | `timestamptz` null | preenchido pelo relay após publish |
+
+Publica tipicamente `upload-video-atualizado`.
+
+## Inbox
+
+Deduplicação de consumo ([ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)).
+
+| Coluna | Tipo | Regras |
+|--------|------|--------|
+| `EventId` | `uuid` | PK / unique |
+| `ProcessedAt` | `timestamptz` | UTC |
+
+Consome tipicamente `processamento-video-atualizado`.
