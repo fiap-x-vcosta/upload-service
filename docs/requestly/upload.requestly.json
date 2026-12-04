@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: Docker (localhost:8082), Local (dotnet run :8080). JWT do autenticacao-service."
+      "description": "Upload W1, listagem, thumbs e cancelamento. Environments: Docker (localhost:8082), Local (dotnet run :8080). Preencha token (JWT do autenticacao-service)."
     },
     {
       "id": "b1000001-0000-4000-8000-000000000010",
@@ -30,7 +30,8 @@
           "type": "inherit"
         }
       },
-      "rank": "a0"
+      "rank": "a0",
+      "description": "Health check (sem auth)."
     },
     {
       "id": "b1000001-0000-4000-8000-000000000011",
@@ -65,15 +66,15 @@
       "deleted": false,
       "data": {
         "auth": {
-          "type": "bearer",
-          "bearer": "{{accessToken}}"
+          "type": "inherit"
         }
       },
-      "rank": "a1"
+      "rank": "a1",
+      "description": "Rotas JWT. Cole o token do autenticacao no environment (variável token)."
     },
     {
       "id": "b1000001-0000-4000-8000-000000000021",
-      "name": "upload",
+      "name": "POST upload",
       "type": "api",
       "parentId": "b1000001-0000-4000-8000-000000000020",
       "deleted": false,
@@ -82,30 +83,43 @@
         "request": {
           "url": "{{baseUrl}}/upload/videos",
           "method": "POST",
-          "headers": [],
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
           "queryParams": [],
           "pathVariables": [],
           "body": {
-            "contentType": "multipart",
-            "multipart": [
+            "contentType": "form",
+            "form": [
               {
-                "name": "file",
-                "type": "file",
-                "value": ""
+                "id": 1,
+                "key": "file",
+                "value": "",
+                "isEnabled": true,
+                "type": "file"
               }
             ]
           },
-          "contentType": "multipart"
+          "contentType": "form"
         },
         "auth": {
           "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); }"
         }
       },
       "rank": "a0"
     },
     {
       "id": "b1000001-0000-4000-8000-000000000022",
-      "name": "list",
+      "name": "GET list",
       "type": "api",
       "parentId": "b1000001-0000-4000-8000-000000000020",
       "deleted": false,
@@ -114,7 +128,15 @@
         "request": {
           "url": "{{baseUrl}}/upload/videos?limit=20",
           "method": "GET",
-          "headers": [],
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
           "queryParams": [],
           "pathVariables": [],
           "body": {
@@ -130,7 +152,7 @@
     },
     {
       "id": "b1000001-0000-4000-8000-000000000023",
-      "name": "thumb",
+      "name": "GET thumb 1s",
       "type": "api",
       "parentId": "b1000001-0000-4000-8000-000000000020",
       "deleted": false,
@@ -139,7 +161,15 @@
         "request": {
           "url": "{{baseUrl}}/upload/videos/{{videoId}}/thumbs/1s",
           "method": "GET",
-          "headers": [],
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
           "queryParams": [],
           "pathVariables": [],
           "body": {
@@ -155,7 +185,7 @@
     },
     {
       "id": "b1000001-0000-4000-8000-000000000024",
-      "name": "cancel",
+      "name": "POST cancel",
       "type": "api",
       "parentId": "b1000001-0000-4000-8000-000000000020",
       "deleted": false,
@@ -164,7 +194,15 @@
         "request": {
           "url": "{{baseUrl}}/upload/videos/{{videoId}}/cancelamentos",
           "method": "POST",
-          "headers": [],
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
           "queryParams": [],
           "pathVariables": [],
           "body": {
@@ -178,5 +216,44 @@
       },
       "rank": "a3"
     }
-  ]
+  ],
+  "environments": [
+    {
+      "id": "b1000001-0000-4000-8000-0000000000e1",
+      "name": "Docker",
+      "variables": {
+        "baseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8082"
+        },
+        "token": {
+          "type": "secret",
+          "syncValue": ""
+        },
+        "videoId": {
+          "type": "string",
+          "syncValue": ""
+        }
+      }
+    },
+    {
+      "id": "b1000001-0000-4000-8000-0000000000e2",
+      "name": "Local",
+      "variables": {
+        "baseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8080"
+        },
+        "token": {
+          "type": "secret",
+          "syncValue": ""
+        },
+        "videoId": {
+          "type": "string",
+          "syncValue": ""
+        }
+      }
+    }
+  ],
+  "packages": []
 }
