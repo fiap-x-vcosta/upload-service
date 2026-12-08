@@ -26,7 +26,7 @@ public sealed class ProcessarTriagemCommandHandlerTests
 
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado."));
+            .ReturnsAsync(new MediaProbeResult(false, 0, null, null, null, "Formato de vídeo não suportado."));
 
         var outbox = new Mock<IOutboxRepository>();
         var events = new Mock<IUploadEventFactory>();
@@ -69,7 +69,7 @@ public sealed class ProcessarTriagemCommandHandlerTests
 
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MediaProbeResult(true, 12, 360, null));
+            .ReturnsAsync(new MediaProbeResult(true, 12, 360, 1280, 720, null));
 
         var thumbs = new Mock<IThumbGenerator>();
         thumbs.Setup(t => t.ExtractJpegAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))

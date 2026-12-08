@@ -15,7 +15,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     public async Task Handle_Iniciado_MarcaProcessando()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var inbox = new Mock<IInboxRepository>();
@@ -60,7 +60,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     public async Task Handle_Sucesso_RemoveOriginal()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarProcessando();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
@@ -90,7 +90,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     public async Task Handle_Falha_RemoveOriginalEThumbs()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var inbox = new Mock<IInboxRepository>();

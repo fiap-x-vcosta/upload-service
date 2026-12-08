@@ -12,7 +12,7 @@ public sealed class ListarVideosQueryHandlerTests
     public async Task Handle_Enfileirado_RetornaUrlsDasThumbs()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<Video> { video }, null));
@@ -22,6 +22,10 @@ public sealed class ListarVideosQueryHandlerTests
 
         Assert.Single(result.Items);
         Assert.Equal(StatusVideo.Enfileirado, result.Items[0].Status);
+        Assert.Equal(10, result.Items[0].DurationSeconds);
+        Assert.Equal(1280, result.Items[0].Width);
+        Assert.Equal(720, result.Items[0].Height);
+        Assert.Equal(1024, result.Items[0].SizeBytes);
         Assert.Equal(5, result.Items[0].Thumbs.Count);
         Assert.Equal($"/upload/videos/{video.Id}/thumbs/0", result.Items[0].Thumbs[0]);
         Assert.Equal($"/upload/videos/{video.Id}/thumbs/4", result.Items[0].Thumbs[4]);

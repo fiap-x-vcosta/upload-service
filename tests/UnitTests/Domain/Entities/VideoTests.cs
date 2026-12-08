@@ -42,9 +42,14 @@ public sealed class VideoTests
     public void FluxoTriagemSucesso_MarcaEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
 
         Assert.Equal(StatusVideo.Enfileirado, video.Status);
+        Assert.Equal(300, video.TotalFrames);
+        Assert.Equal(10, video.DurationSeconds);
+        Assert.Equal(1280, video.Width);
+        Assert.Equal(720, video.Height);
+        Assert.Equal(1024, video.SizeBytes);
     }
 
     [Fact]
@@ -61,7 +66,7 @@ public sealed class VideoTests
     public void SolicitarCancelamento_SoEmEstadosPermitidos()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.SolicitarCancelamento();
 
         Assert.Equal(StatusVideo.CancelamentoSolicitado, video.Status);
@@ -78,7 +83,7 @@ public sealed class VideoTests
     public void MarcarProcessando_APartirDeEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado(300);
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarProcessando();
         Assert.Equal(StatusVideo.Processando, video.Status);
     }
@@ -87,18 +92,18 @@ public sealed class VideoTests
     public void MarcarSucesso_E_Falha_E_Cancelado()
     {
         var ok = Video.Criar(Guid.NewGuid());
-        ok.MarcarEnfileirado(300);
+        ok.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         ok.MarcarProcessando();
         ok.MarcarSucesso();
         Assert.Equal(StatusVideo.Sucesso, ok.Status);
 
         var falha = Video.Criar(Guid.NewGuid());
-        falha.MarcarEnfileirado(300);
+        falha.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         falha.MarcarFalha("boom");
         Assert.Equal(StatusVideo.Falha, falha.Status);
 
         var cancel = Video.Criar(Guid.NewGuid());
-        cancel.MarcarEnfileirado(300);
+        cancel.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         cancel.MarcarCancelado();
         Assert.Equal(StatusVideo.Cancelado, cancel.Status);
     }

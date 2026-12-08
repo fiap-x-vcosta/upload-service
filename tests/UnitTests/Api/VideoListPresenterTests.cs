@@ -18,6 +18,10 @@ public sealed class VideoListPresenterTests
                     StatusVideo.Enfileirado,
                     null,
                     DateTime.UtcNow,
+                    12.5,
+                    1920,
+                    1080,
+                    2048,
                     [$"/upload/videos/{videoId}/thumbs/0"])
             ],
             "cursor"));
@@ -27,6 +31,10 @@ public sealed class VideoListPresenterTests
         Assert.Equal(videoId, item.VideoId);
         Assert.Equal("Enfileirado", item.Status);
         Assert.Null(item.Motivo);
+        Assert.Equal(12.5, item.DurationSeconds);
+        Assert.Equal(1920, item.Width);
+        Assert.Equal(1080, item.Height);
+        Assert.Equal(2048, item.SizeBytes);
         Assert.True(item.CriadoEm <= DateTime.UtcNow);
         Assert.Equal("cursor", result.NextCursor);
         Assert.Equal($"/upload/videos/{videoId}/thumbs/0", item.Thumbs[0]);

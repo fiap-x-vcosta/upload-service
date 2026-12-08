@@ -33,14 +33,14 @@ public sealed class FfprobeMediaInspector : IMediaInspector
 
         if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(stdout))
         {
-            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
+            return new MediaProbeResult(false, 0, null, null, null, "Formato de vídeo não suportado.");
         }
 
         using var doc = JsonDocument.Parse(stdout);
         if (!doc.RootElement.TryGetProperty("streams", out var streams)
             || streams.ValueKind != JsonValueKind.Array)
         {
-            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
+            return new MediaProbeResult(false, 0, null, null, null, "Formato de vídeo não suportado.");
         }
 
         JsonElement? videoStream = null;
@@ -56,7 +56,7 @@ public sealed class FfprobeMediaInspector : IMediaInspector
 
         if (videoStream is null)
         {
-            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
+            return new MediaProbeResult(false, 0, null, null, null, "Formato de vídeo não suportado.");
         }
 
         var duration = 0d;
@@ -72,7 +72,31 @@ public sealed class FfprobeMediaInspector : IMediaInspector
         }
 
         var totalFrames = ResolveTotalFrames(videoStream.Value, duration);
-        return new MediaProbeResult(true, duration, totalFrames, null);
+        var width = ReadPositiveInt(videoStream.Value, "width");
+        var height = ReadPositiveInt(videoStream.Value, "height");
+        return new MediaProbeResult(true, duration, totalFrames, width, height, null);
+    }
+
+    private static int? ReadPositiveInt(JsonElement stream, string propertyName)
+    {
+        if (!stream.TryGetProperty(propertyName, out var el))
+        {
+            return null;
+        }
+
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var n) && n > 0)
+        {
+            return n;
+        }
+
+        if (el.ValueKind == JsonValueKind.String
+            && int.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            && parsed > 0)
+        {
+            return parsed;
+        }
+
+        return null;
     }
 
     private static int? ResolveTotalFrames(JsonElement videoStream, double durationSeconds)

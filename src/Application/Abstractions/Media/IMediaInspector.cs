@@ -4,6 +4,8 @@ public sealed record MediaProbeResult(
     bool Decodable,
     double DurationSeconds,
     int? TotalFrames,
+    int? Width,
+    int? Height,
     string? Motivo);
 
 public interface IMediaInspector

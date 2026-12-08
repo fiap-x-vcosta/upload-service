@@ -21,6 +21,10 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
             v.Status,
             v.MotivoFalha,
             v.CriadoEm,
+            v.DurationSeconds,
+            v.Width,
+            v.Height,
+            v.SizeBytes,
             ThumbUrls(v.Id, v.Status))).ToArray();
 
         return new ListarVideosResult(mapped, nextCursor);

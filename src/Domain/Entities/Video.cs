@@ -15,6 +15,14 @@ public sealed class Video
 
     public int? TotalFrames { get; private set; }
 
+    public double? DurationSeconds { get; private set; }
+
+    public int? Width { get; private set; }
+
+    public int? Height { get; private set; }
+
+    public long? SizeBytes { get; private set; }
+
     public DateTime CriadoEm { get; private set; }
 
     public string ObjectKeyOriginal => $"{UserId}/{Id}/original";
@@ -37,6 +45,10 @@ public sealed class Video
             Status = StatusVideo.EmTriagem,
             MotivoFalha = null,
             TotalFrames = null,
+            DurationSeconds = null,
+            Width = null,
+            Height = null,
+            SizeBytes = null,
             CriadoEm = DateTime.UtcNow
         };
     }
@@ -59,11 +71,24 @@ public sealed class Video
         MotivoFalha = motivo;
     }
 
-    public void MarcarEnfileirado(int totalFrames)
+    public void MarcarEnfileirado(
+        int totalFrames,
+        double durationSeconds,
+        int width,
+        int height,
+        long sizeBytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(totalFrames);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(durationSeconds);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sizeBytes);
         EnsureStatus(StatusVideo.EmTriagem);
         TotalFrames = totalFrames;
+        DurationSeconds = durationSeconds;
+        Width = width;
+        Height = height;
+        SizeBytes = sizeBytes;
         Status = StatusVideo.Enfileirado;
         MotivoFalha = null;
     }

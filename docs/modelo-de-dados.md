@@ -12,7 +12,11 @@ Projeção de status do vídeo para listagem/histórico.
 | `UserId` | `uuid` | dono; filtro de listagem |
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
 | `MotivoFalha` | `text` null | rejeição/falha |
-| `TotalFrames` | `int` null | frames da fonte (ffprobe); preenchido ao enfileirar |
+| `TotalFrames` | `int` null | frames da fonte (ffprobe); preenchido ao enfileirar; handoff Pub/Sub |
+| `DurationSeconds` | `double` null | duração da fonte; listagem; preenchido ao enfileirar |
+| `Width` | `int` null | largura em pixels; listagem; preenchido ao enfileirar |
+| `Height` | `int` null | altura em pixels; listagem; preenchido ao enfileirar |
+| `SizeBytes` | `bigint` null | tamanho do arquivo original; listagem; preenchido ao enfileirar |
 | `CriadoEm` | `timestamptz` | UTC no aceite do upload |
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
