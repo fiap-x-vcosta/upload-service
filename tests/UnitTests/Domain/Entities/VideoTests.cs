@@ -42,7 +42,7 @@ public sealed class VideoTests
     public void FluxoTriagemSucesso_MarcaEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado();
+        video.MarcarEnfileirado(300);
 
         Assert.Equal(StatusVideo.Enfileirado, video.Status);
     }
@@ -61,7 +61,7 @@ public sealed class VideoTests
     public void SolicitarCancelamento_SoEmEstadosPermitidos()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado();
+        video.MarcarEnfileirado(300);
         video.SolicitarCancelamento();
 
         Assert.Equal(StatusVideo.CancelamentoSolicitado, video.Status);
@@ -78,7 +78,7 @@ public sealed class VideoTests
     public void MarcarProcessando_APartirDeEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado();
+        video.MarcarEnfileirado(300);
         video.MarcarProcessando();
         Assert.Equal(StatusVideo.Processando, video.Status);
     }
@@ -87,18 +87,18 @@ public sealed class VideoTests
     public void MarcarSucesso_E_Falha_E_Cancelado()
     {
         var ok = Video.Criar(Guid.NewGuid());
-        ok.MarcarEnfileirado();
+        ok.MarcarEnfileirado(300);
         ok.MarcarProcessando();
         ok.MarcarSucesso();
         Assert.Equal(StatusVideo.Sucesso, ok.Status);
 
         var falha = Video.Criar(Guid.NewGuid());
-        falha.MarcarEnfileirado();
+        falha.MarcarEnfileirado(300);
         falha.MarcarFalha("boom");
         Assert.Equal(StatusVideo.Falha, falha.Status);
 
         var cancel = Video.Criar(Guid.NewGuid());
-        cancel.MarcarEnfileirado();
+        cancel.MarcarEnfileirado(300);
         cancel.MarcarCancelado();
         Assert.Equal(StatusVideo.Cancelado, cancel.Status);
     }

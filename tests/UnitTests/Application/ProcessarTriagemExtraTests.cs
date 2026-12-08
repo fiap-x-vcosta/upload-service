@@ -44,7 +44,7 @@ public sealed class ProcessarTriagemExtraTests
             .ReturnsAsync(new MemoryStream(new byte[32]));
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MediaProbeResult(true, 9999, null));
+            .ReturnsAsync(new MediaProbeResult(true, 9999, 1000, null));
         var events = new Mock<IUploadEventFactory>();
         events.Setup(e => e.TriagemFalha(video, It.IsAny<string>()))
             .Returns(OutboxMessage.Create(Guid.NewGuid(), "t", 1, DateTimeOffset.UtcNow, "{}"));
@@ -74,7 +74,7 @@ public sealed class ProcessarTriagemExtraTests
             .ReturnsAsync(new MemoryStream(new byte[32]));
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MediaProbeResult(true, 10, null));
+            .ReturnsAsync(new MediaProbeResult(true, 10, 300, null));
         var thumbs = new Mock<IThumbGenerator>();
         thumbs.Setup(t => t.ExtractJpegAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("ffmpeg down"));

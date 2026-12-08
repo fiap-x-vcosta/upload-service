@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using Application.Abstractions.Clients;
+using BuildingBlocks.Http.Auth;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -17,6 +19,7 @@ public sealed class ProcessamentoOptions
 public sealed class ProcessamentoCancelClient(
     HttpClient httpClient,
     IOptions<ProcessamentoOptions> options,
+    IConfiguration configuration,
     ILogger<ProcessamentoCancelClient> logger) : IProcessamentoCancelClient
 {
     public async Task SolicitarCancelamentoAsync(
@@ -32,10 +35,18 @@ public sealed class ProcessamentoCancelClient(
         }
 
         var path = options.Value.CancelPath.Replace("{videoId}", videoId.ToString("D"), StringComparison.Ordinal);
-        using var response = await httpClient.PostAsJsonAsync(
-            path,
-            new { videoId, userId },
-            cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = JsonContent.Create(new { videoId, userId })
+        };
+
+        var serviceKey = configuration["ServiceAuth:Key"];
+        if (!string.IsNullOrWhiteSpace(serviceKey))
+        {
+            request.Headers.TryAddWithoutValidation(ServiceKeyAuthorizeAttribute.HeaderName, serviceKey);
+        }
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 }

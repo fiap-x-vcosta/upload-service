@@ -1,6 +1,10 @@
 namespace Application.Abstractions.Media;
 
-public sealed record MediaProbeResult(bool Decodable, double DurationSeconds, string? Motivo);
+public sealed record MediaProbeResult(
+    bool Decodable,
+    double DurationSeconds,
+    int? TotalFrames,
+    string? Motivo);
 
 public interface IMediaInspector
 {

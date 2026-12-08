@@ -10,7 +10,7 @@ public sealed class VideoBranchTests
     public void MarcarProcessando_ComCancelamentoSolicitado_NoOp()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado();
+        video.MarcarEnfileirado(300);
         video.SolicitarCancelamento();
         video.MarcarProcessando();
         Assert.Equal(StatusVideo.CancelamentoSolicitado, video.Status);
@@ -30,7 +30,7 @@ public sealed class VideoBranchTests
     {
         var video = Video.Criar(Guid.NewGuid());
         video.RejeitarNaTriagem("x");
-        Assert.Throws<BusinessRuleException>(() => video.MarcarEnfileirado());
+        Assert.Throws<BusinessRuleException>(() => video.MarcarEnfileirado(300));
         Assert.Throws<BusinessRuleException>(() => video.MarcarSucesso());
     }
 

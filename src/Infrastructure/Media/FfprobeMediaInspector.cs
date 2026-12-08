@@ -33,17 +33,30 @@ public sealed class FfprobeMediaInspector : IMediaInspector
 
         if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(stdout))
         {
-            return new MediaProbeResult(false, 0, "Formato de vídeo não suportado.");
+            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
         }
 
         using var doc = JsonDocument.Parse(stdout);
         if (!doc.RootElement.TryGetProperty("streams", out var streams)
-            || streams.ValueKind != JsonValueKind.Array
-            || !streams.EnumerateArray().Any(s =>
-                s.TryGetProperty("codec_type", out var type)
-                && type.GetString() == "video"))
+            || streams.ValueKind != JsonValueKind.Array)
         {
-            return new MediaProbeResult(false, 0, "Formato de vídeo não suportado.");
+            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
+        }
+
+        JsonElement? videoStream = null;
+        foreach (var stream in streams.EnumerateArray())
+        {
+            if (stream.TryGetProperty("codec_type", out var type)
+                && type.GetString() == "video")
+            {
+                videoStream = stream;
+                break;
+            }
+        }
+
+        if (videoStream is null)
+        {
+            return new MediaProbeResult(false, 0, null, "Formato de vídeo não suportado.");
         }
 
         var duration = 0d;
@@ -58,6 +71,62 @@ public sealed class FfprobeMediaInspector : IMediaInspector
             duration = parsed;
         }
 
-        return new MediaProbeResult(true, duration, null);
+        var totalFrames = ResolveTotalFrames(videoStream.Value, duration);
+        return new MediaProbeResult(true, duration, totalFrames, null);
+    }
+
+    private static int? ResolveTotalFrames(JsonElement videoStream, double durationSeconds)
+    {
+        if (videoStream.TryGetProperty("nb_frames", out var nbFramesEl))
+        {
+            var raw = nbFramesEl.GetString();
+            if (!string.IsNullOrWhiteSpace(raw)
+                && !string.Equals(raw, "N/A", StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nb)
+                && nb > 0)
+            {
+                return nb;
+            }
+        }
+
+        var rate = ParseFrameRate(videoStream, "avg_frame_rate")
+            ?? ParseFrameRate(videoStream, "r_frame_rate");
+        if (rate is > 0 && durationSeconds > 0)
+        {
+            var estimated = (int)Math.Round(durationSeconds * rate.Value, MidpointRounding.AwayFromZero);
+            return estimated > 0 ? estimated : null;
+        }
+
+        return null;
+    }
+
+    private static double? ParseFrameRate(JsonElement stream, string propertyName)
+    {
+        if (!stream.TryGetProperty(propertyName, out var rateEl))
+        {
+            return null;
+        }
+
+        var raw = rateEl.GetString();
+        if (string.IsNullOrWhiteSpace(raw) || raw == "0/0")
+        {
+            return null;
+        }
+
+        var parts = raw.Split('/', 2, StringSplitOptions.TrimEntries);
+        if (parts.Length == 2
+            && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var num)
+            && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var den)
+            && den != 0)
+        {
+            return num / den;
+        }
+
+        if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var flat) && flat > 0)
+        {
+            return flat;
+        }
+
+        return null;
     }
 }
