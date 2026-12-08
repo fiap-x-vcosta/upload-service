@@ -14,7 +14,7 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
     public async Task Handle_Sucesso_ChamaProcessamento()
     {
         var video = Video.Criar(Guid.NewGuid());
-        video.MarcarEnfileirado();
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var client = new Mock<IProcessamentoCancelClient>();

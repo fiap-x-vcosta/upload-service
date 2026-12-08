@@ -14,6 +14,10 @@ public sealed class VideoListPresenter
                 Status = i.Status.ToString(),
                 Motivo = i.MotivoFalha,
                 CriadoEm = i.CriadoEm,
+                DurationSeconds = i.DurationSeconds,
+                Width = i.Width,
+                Height = i.Height,
+                SizeBytes = i.SizeBytes,
                 Thumbs = i.Thumbs
             }).ToArray(),
             NextCursor = result.NextCursor

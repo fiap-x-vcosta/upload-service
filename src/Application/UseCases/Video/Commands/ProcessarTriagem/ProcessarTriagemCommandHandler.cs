@@ -61,6 +61,24 @@ public sealed class ProcessarTriagemCommandHandler(
                 return true;
             }
 
+            if (probe.TotalFrames is null or <= 0)
+            {
+                await RejectAsync(video, "Não foi possível determinar o total de frames.", cancellationToken);
+                return true;
+            }
+
+            if (probe.DurationSeconds <= 0)
+            {
+                await RejectAsync(video, "Não foi possível determinar a duração do vídeo.", cancellationToken);
+                return true;
+            }
+
+            if (probe.Width is null or <= 0 || probe.Height is null or <= 0)
+            {
+                await RejectAsync(video, "Não foi possível determinar a resolução do vídeo.", cancellationToken);
+                return true;
+            }
+
             try
             {
                 var seeks = ThumbSeek.Resolve(probe.DurationSeconds);
@@ -82,7 +100,12 @@ public sealed class ProcessarTriagemCommandHandler(
                     TimeSpan.FromDays(options.SignedReadUrlDays),
                     cancellationToken);
 
-                video.MarcarEnfileirado();
+                video.MarcarEnfileirado(
+                    probe.TotalFrames.Value,
+                    probe.DurationSeconds,
+                    probe.Width.Value,
+                    probe.Height.Value,
+                    fileInfo.Length);
                 await outbox.AddAsync(eventFactory.TriagemSucesso(video), cancellationToken);
                 await outbox.AddAsync(eventFactory.PersistenciaSucesso(video, signedUrl), cancellationToken);
                 await unitOfWork.SaveChangesAsync(cancellationToken);

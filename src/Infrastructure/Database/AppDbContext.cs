@@ -21,6 +21,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         videos.Property(v => v.UserId).IsRequired();
         videos.Property(v => v.Status).HasConversion<short>().IsRequired();
         videos.Property(v => v.MotivoFalha);
+        videos.Property(v => v.TotalFrames);
+        videos.Property(v => v.DurationSeconds);
+        videos.Property(v => v.Width);
+        videos.Property(v => v.Height);
+        videos.Property(v => v.SizeBytes);
         videos.Property(v => v.CriadoEm).IsRequired();
         videos.Ignore(v => v.ObjectKeyOriginal);
         videos.HasIndex(v => new { v.UserId, v.CriadoEm });

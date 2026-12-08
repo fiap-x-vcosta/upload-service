@@ -17,5 +17,13 @@ public sealed record VideoListItemViewModel
 
     public DateTime CriadoEm { get; init; }
 
+    public double? DurationSeconds { get; init; }
+
+    public int? Width { get; init; }
+
+    public int? Height { get; init; }
+
+    public long? SizeBytes { get; init; }
+
     public required IReadOnlyList<string> Thumbs { get; init; }
 }

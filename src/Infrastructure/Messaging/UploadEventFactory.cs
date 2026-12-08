@@ -38,7 +38,10 @@ public sealed class UploadEventFactory : IUploadEventFactory
                 Etapa = etapa,
                 Resultado = resultado,
                 Motivo = motivo,
-                SignedReadUrl = signedReadUrl
+                SignedReadUrl = signedReadUrl,
+                TotalFrames = etapa == UploadEtapa.Persistencia && resultado == UploadResultado.Sucesso
+                    ? video.TotalFrames
+                    : null
             }
         };
 

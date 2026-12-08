@@ -12,4 +12,8 @@ public sealed record VideoListItem(
     StatusVideo Status,
     string? MotivoFalha,
     DateTime CriadoEm,
+    double? DurationSeconds,
+    int? Width,
+    int? Height,
+    long? SizeBytes,
     IReadOnlyList<string> Thumbs);
