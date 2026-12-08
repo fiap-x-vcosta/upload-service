@@ -59,7 +59,7 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
         return File(result.Content, result.ContentType);
     }
 
-    [HttpPost("{videoId:guid}/cancelamentos")]
+    [HttpPost("{videoId:guid}/cancelamento")]
     public async Task<IActionResult> Cancel(Guid videoId, CancellationToken cancellationToken)
     {
         var userId = GetUserId();

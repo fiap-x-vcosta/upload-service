@@ -21,7 +21,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `POST` | `/upload/videos` | JWT |
 | `GET` | `/upload/videos?limit&cursor` | JWT |
 | `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
-| `POST` | `/upload/videos/{id}/cancelamentos` | JWT |
+| `POST` | `/upload/videos/{id}/cancelamento` | JWT |
 
 ## Layout
 

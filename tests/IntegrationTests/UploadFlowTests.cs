@@ -61,7 +61,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, thumbResponse.StatusCode);
         Assert.Equal("image/jpeg", thumbResponse.Content.Headers.ContentType?.MediaType);
 
-        var cancelResponse = await client.PostAsync($"/upload/videos/{videoId}/cancelamentos", null);
+        var cancelResponse = await client.PostAsync($"/upload/videos/{videoId}/cancelamento", null);
         Assert.Equal(HttpStatusCode.Accepted, cancelResponse.StatusCode);
 
         using (var scope = factory.Services.CreateScope())

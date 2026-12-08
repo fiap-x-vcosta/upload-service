@@ -13,7 +13,7 @@ public sealed class ProcessamentoOptions
 
     public string BaseUrl { get; set; } = string.Empty;
 
-    public string CancelPath { get; set; } = "/system/processamento/videos/{videoId}/cancelamentos";
+    public string CancelPath { get; set; } = "/system/processamento/videos/{videoId}/cancelamento";
 }
 
 public sealed class ProcessamentoCancelClient(

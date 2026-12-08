@@ -18,7 +18,7 @@ data:
   PubSub__UseInMemory: "false"
   Hosting__ProcessamentoSubscriptionId: "upload-processamento-video-atualizado"
   Processamento__BaseUrl: "http://processamento-api.fiap-x.svc.cluster.local"
-  Processamento__CancelPath: "/system/processamento/videos/{videoId}/cancelamentos"
+  Processamento__CancelPath: "/system/processamento/videos/{videoId}/cancelamento"
   CLOUD_SQL_CONNECTION_NAME: "fiap-x-vcosta:us-central1:upload-service-pg"
   DD_ENV: "prod"
   DD_AGENT_HOST: "127.0.0.1"
