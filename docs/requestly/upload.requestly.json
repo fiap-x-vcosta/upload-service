@@ -192,7 +192,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/cancelamentos",
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/cancelamento",
           "method": "POST",
           "headers": [
             {
