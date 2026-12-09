@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using Application.Abstractions.Clients;
 using BuildingBlocks.Http.Auth;
+using Domain.Exceptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -37,7 +39,27 @@ public sealed class ProcessamentoCancelClient(
         var path = options.Value.CancelPath.Replace("{videoId}", videoId.ToString("D"), StringComparison.Ordinal);
         using var request = CreateCancelRequest(path, videoId, userId, configuration["ServiceAuth:Key"]);
         using var response = await httpClient.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        logger.LogWarning(
+            "Cancelamento no processamento falhou para {VideoId}: {StatusCode} {Body}",
+            videoId,
+            (int)response.StatusCode,
+            body);
+
+        throw response.StatusCode switch
+        {
+            HttpStatusCode.NotFound => new DomainNotFoundException(
+                "Processamento não encontrado para cancelamento."),
+            HttpStatusCode.Conflict => new BusinessRuleException(
+                "Cancelamento recusado pelo processamento (estado incompatível)."),
+            _ => new InvalidOperationException(
+                $"Processamento cancel HTTP {(int)response.StatusCode}: {body}")
+        };
     }
 
     private static HttpRequestMessage CreateCancelRequest(

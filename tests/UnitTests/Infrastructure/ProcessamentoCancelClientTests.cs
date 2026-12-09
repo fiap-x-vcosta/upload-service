@@ -1,4 +1,5 @@
 using System.Net;
+using Domain.Exceptions;
 using Infrastructure.Clients;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -71,7 +72,64 @@ public sealed class ProcessamentoCancelClientTests
         Assert.Equal("test-key", handler.ServiceKey);
     }
 
-    private sealed class StubHandler : HttpMessageHandler
+    [Fact]
+    public async Task Conflict_LancaBusinessRule()
+    {
+        var handler = new StubHandler(HttpStatusCode.Conflict);
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost") };
+        var client = new ProcessamentoCancelClient(
+            http,
+            Options.Create(new ProcessamentoOptions
+            {
+                BaseUrl = "http://localhost",
+                CancelPath = "/cancel/{videoId}"
+            }),
+            EmptyConfig(),
+            NullLogger<ProcessamentoCancelClient>.Instance);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            client.SolicitarCancelamentoAsync(Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task NotFound_LancaDomainNotFound()
+    {
+        var handler = new StubHandler(HttpStatusCode.NotFound);
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost") };
+        var client = new ProcessamentoCancelClient(
+            http,
+            Options.Create(new ProcessamentoOptions
+            {
+                BaseUrl = "http://localhost",
+                CancelPath = "/cancel/{videoId}"
+            }),
+            EmptyConfig(),
+            NullLogger<ProcessamentoCancelClient>.Instance);
+
+        await Assert.ThrowsAsync<DomainNotFoundException>(() =>
+            client.SolicitarCancelamentoAsync(Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task OutroStatus_LancaInvalidOperation()
+    {
+        var handler = new StubHandler(HttpStatusCode.InternalServerError);
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost") };
+        var client = new ProcessamentoCancelClient(
+            http,
+            Options.Create(new ProcessamentoOptions
+            {
+                BaseUrl = "http://localhost",
+                CancelPath = "/cancel/{videoId}"
+            }),
+            EmptyConfig(),
+            NullLogger<ProcessamentoCancelClient>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.SolicitarCancelamentoAsync(Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    private sealed class StubHandler(HttpStatusCode statusCode = HttpStatusCode.Accepted) : HttpMessageHandler
     {
         public HttpMethod? Method { get; private set; }
 
@@ -86,7 +144,10 @@ public sealed class ProcessamentoCancelClientTests
             Method = request.Method;
             HasServiceKey = request.Headers.TryGetValues("X-Service-Key", out var values);
             ServiceKey = values?.FirstOrDefault();
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted));
+            return Task.FromResult(new HttpResponseMessage(statusCode)
+            {
+                Content = new StringContent("{}")
+            });
         }
     }
 }
