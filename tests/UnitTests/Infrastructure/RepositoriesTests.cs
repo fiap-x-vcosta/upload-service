@@ -92,7 +92,7 @@ public sealed class RepositoriesTests
         var uow = new UnitOfWork(db);
         var video = Video.Criar(Guid.NewGuid());
 
-        await using (var tx = await uow.BeginTransactionAsync())
+        await using (await uow.BeginTransactionAsync())
         {
             db.Videos.Add(video);
             await uow.SaveChangesAsync();
