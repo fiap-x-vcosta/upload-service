@@ -21,11 +21,12 @@ public sealed class SolicitarCancelamentoCommandHandler(
             throw new DomainNotFoundException("Vídeo não encontrado.");
         }
 
-        video.SolicitarCancelamento();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         await processamentoCancelClient.SolicitarCancelamentoAsync(
             video.Id,
             video.UserId,
             cancellationToken);
+
+        video.SolicitarCancelamento();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
