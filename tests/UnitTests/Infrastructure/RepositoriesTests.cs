@@ -3,6 +3,7 @@ using Infrastructure.Database;
 using Infrastructure.Database.Repositories;
 using Infrastructure.Media;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace UnitTests.Infrastructure;
 
@@ -12,6 +13,7 @@ public sealed class RepositoriesTests
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         return new AppDbContext(options);
     }
@@ -64,6 +66,39 @@ public sealed class RepositoriesTests
         await inbox.AddAsync(InboxMessage.Create(eventId, DateTimeOffset.UtcNow));
         await uow.SaveChangesAsync();
         Assert.True(await inbox.ExistsAsync(eventId));
+    }
+
+    [Fact]
+    public async Task UnitOfWork_Transaction_CommitPersiste()
+    {
+        await using var db = CreateDb();
+        var uow = new UnitOfWork(db);
+        var video = Video.Criar(Guid.NewGuid());
+
+        await using (var tx = await uow.BeginTransactionAsync())
+        {
+            db.Videos.Add(video);
+            await uow.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+
+        Assert.Equal(1, await db.Videos.CountAsync());
+    }
+
+    [Fact]
+    public async Task UnitOfWork_Transaction_SemCommit_DisposeNaoLanca()
+    {
+        await using var db = CreateDb();
+        var uow = new UnitOfWork(db);
+        var video = Video.Criar(Guid.NewGuid());
+
+        await using (var tx = await uow.BeginTransactionAsync())
+        {
+            db.Videos.Add(video);
+            await uow.SaveChangesAsync();
+        }
+
+        Assert.Equal(1, await db.Videos.CountAsync());
     }
 
     [Fact]
