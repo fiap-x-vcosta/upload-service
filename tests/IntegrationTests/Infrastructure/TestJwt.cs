@@ -7,8 +7,6 @@ namespace IntegrationTests.Infrastructure;
 
 public static class TestJwt
 {
-    public static string PrivateKeyPem { get; }
-
     public static string PublicKeyPem { get; }
 
     private static readonly RSA SigningRsa = RSA.Create(2048);
@@ -18,7 +16,6 @@ public static class TestJwt
 
     static TestJwt()
     {
-        PrivateKeyPem = SigningRsa.ExportPkcs8PrivateKeyPem();
         PublicKeyPem = SigningRsa.ExportSubjectPublicKeyInfoPem();
     }
 
