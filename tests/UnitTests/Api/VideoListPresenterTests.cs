@@ -15,6 +15,7 @@ public sealed class VideoListPresenterTests
             [
                 new VideoListItem(
                     videoId,
+                    "sample.mp4",
                     StatusVideo.Enfileirado,
                     null,
                     DateTime.UtcNow,
@@ -29,6 +30,7 @@ public sealed class VideoListPresenterTests
         Assert.Single(result.Items);
         var item = result.Items[0];
         Assert.Equal(videoId, item.VideoId);
+        Assert.Equal("sample.mp4", item.NomeOriginal);
         Assert.Equal("Enfileirado", item.Status);
         Assert.Null(item.Motivo);
         Assert.Equal(12.5, item.DurationSeconds);

@@ -22,7 +22,7 @@ public sealed class AceitarUploadCommandHandler(
             throw new ArgumentException("Arquivo excede o tamanho máximo de 1 GB.");
         }
 
-        var video = Domain.Entities.Video.Criar(request.UserId);
+        var video = Domain.Entities.Video.Criar(request.UserId, request.NomeOriginal);
         var contentType = string.IsNullOrWhiteSpace(request.ContentType)
             ? "application/octet-stream"
             : request.ContentType;

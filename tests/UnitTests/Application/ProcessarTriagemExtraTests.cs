@@ -36,7 +36,7 @@ public sealed class ProcessarTriagemExtraTests
     [Fact]
     public async Task Handle_DuracaoExcedida_Rejeita()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();
@@ -66,7 +66,7 @@ public sealed class ProcessarTriagemExtraTests
     [Fact]
     public async Task Handle_FalhaAoGerarThumb_MarcaFalhaAoPersistir()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();

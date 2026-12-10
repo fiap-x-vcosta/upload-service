@@ -11,7 +11,7 @@ public sealed class VideoTests
     {
         var userId = Guid.NewGuid();
 
-        var video = Video.Criar(userId);
+        var video = Video.Criar(userId, "video.mp4");
 
         Assert.NotEqual(Guid.Empty, video.Id);
         Assert.Equal(userId, video.UserId);
@@ -22,10 +22,37 @@ public sealed class VideoTests
     }
 
     [Fact]
+    public void Criar_ComNomeOriginal_PersisteNomeSemEspacosNasBordas()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "  ferias.mp4 ");
+
+        Assert.Equal("ferias.mp4", video.NomeOriginal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Criar_ComNomeOriginalVazio_UsaPadrao(string? nomeOriginal)
+    {
+        var video = Video.Criar(Guid.NewGuid(), nomeOriginal);
+
+        Assert.Equal(Video.NomeOriginalPadrao, video.NomeOriginal);
+    }
+
+    [Fact]
+    public void Criar_ComNomeOriginalLongo_Trunca()
+    {
+        var video = Video.Criar(Guid.NewGuid(), new string('a', 300));
+
+        Assert.Equal(Video.NomeOriginalMaxLength, video.NomeOriginal.Length);
+    }
+
+    [Fact]
     public void ThumbObjectKey_UsaIndiceNoPath()
     {
         var userId = Guid.NewGuid();
-        var video = Video.Criar(userId);
+        var video = Video.Criar(userId, "video.mp4");
 
         var key = video.ThumbObjectKey(2);
 
@@ -35,13 +62,13 @@ public sealed class VideoTests
     [Fact]
     public void Criar_ComUserIdVazio_Lanca()
     {
-        Assert.Throws<ArgumentException>(() => Video.Criar(Guid.Empty));
+        Assert.Throws<ArgumentException>(() => Video.Criar(Guid.Empty, "video.mp4"));
     }
 
     [Fact]
     public void FluxoTriagemSucesso_MarcaEnfileirado()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
 
         Assert.Equal(StatusVideo.Enfileirado, video.Status);
@@ -55,7 +82,7 @@ public sealed class VideoTests
     [Fact]
     public void RejeitarNaTriagem_DefineMotivo()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.RejeitarNaTriagem("muito longo");
 
         Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
@@ -65,7 +92,7 @@ public sealed class VideoTests
     [Fact]
     public void SolicitarCancelamento_SoEmEstadosPermitidos()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.SolicitarCancelamento();
 
@@ -75,14 +102,14 @@ public sealed class VideoTests
     [Fact]
     public void SolicitarCancelamento_EmTriagem_Lanca()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         Assert.Throws<BusinessRuleException>(() => video.SolicitarCancelamento());
     }
 
     [Fact]
     public void MarcarProcessando_APartirDeEnfileirado()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarProcessando();
         Assert.Equal(StatusVideo.Processando, video.Status);
@@ -91,18 +118,18 @@ public sealed class VideoTests
     [Fact]
     public void MarcarSucesso_E_Falha_E_Cancelado()
     {
-        var ok = Video.Criar(Guid.NewGuid());
+        var ok = Video.Criar(Guid.NewGuid(), "video.mp4");
         ok.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         ok.MarcarProcessando();
         ok.MarcarSucesso();
         Assert.Equal(StatusVideo.Sucesso, ok.Status);
 
-        var falha = Video.Criar(Guid.NewGuid());
+        var falha = Video.Criar(Guid.NewGuid(), "video.mp4");
         falha.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         falha.MarcarFalha("boom");
         Assert.Equal(StatusVideo.Falha, falha.Status);
 
-        var cancel = Video.Criar(Guid.NewGuid());
+        var cancel = Video.Criar(Guid.NewGuid(), "video.mp4");
         cancel.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         cancel.MarcarCancelado();
         Assert.Equal(StatusVideo.Cancelado, cancel.Status);

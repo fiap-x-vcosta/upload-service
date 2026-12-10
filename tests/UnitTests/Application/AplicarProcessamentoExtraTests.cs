@@ -14,7 +14,7 @@ public sealed class AplicarProcessamentoExtraTests
     [Fact]
     public async Task Handle_Cancelado_RemoveMidia()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
@@ -39,7 +39,7 @@ public sealed class AplicarProcessamentoExtraTests
     [Fact]
     public async Task Handle_StatusInvalido_Lanca()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var inbox = new Mock<IInboxRepository>();

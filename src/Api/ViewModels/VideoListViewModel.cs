@@ -11,6 +11,8 @@ public sealed record VideoListItemViewModel
 {
     public Guid VideoId { get; init; }
 
+    public required string NomeOriginal { get; init; }
+
     public required string Status { get; init; }
 
     public string? Motivo { get; init; }

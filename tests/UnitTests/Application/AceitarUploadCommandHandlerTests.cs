@@ -29,11 +29,12 @@ public sealed class AceitarUploadCommandHandlerTests
 
         await using var content = new MemoryStream([1, 2, 3, 4]);
         var result = await handler.Handle(
-            new AceitarUploadCommand(Guid.NewGuid(), content, "video/mp4", 4),
+            new AceitarUploadCommand(Guid.NewGuid(), "sample.mp4", content, "video/mp4", 4),
             CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, result.VideoId);
         Assert.NotNull(added);
+        Assert.Equal("sample.mp4", added.NomeOriginal);
         storage.Verify(s => s.UploadAsync(
             "fiap-x-upload-originais",
             It.IsAny<string>(),
@@ -54,7 +55,7 @@ public sealed class AceitarUploadCommandHandlerTests
 
         await using var content = new MemoryStream(new byte[11]);
         await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(
-            new AceitarUploadCommand(Guid.NewGuid(), content, "video/mp4", 11),
+            new AceitarUploadCommand(Guid.NewGuid(), "sample.mp4", content, "video/mp4", 11),
             CancellationToken.None));
     }
 }

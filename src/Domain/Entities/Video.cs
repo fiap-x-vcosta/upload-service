@@ -9,6 +9,8 @@ public sealed class Video
 
     public Guid UserId { get; private set; }
 
+    public string NomeOriginal { get; private set; } = string.Empty;
+
     public StatusVideo Status { get; private set; }
 
     public string? MotivoFalha { get; private set; }
@@ -25,13 +27,17 @@ public sealed class Video
 
     public DateTime CriadoEm { get; private set; }
 
+    public const int NomeOriginalMaxLength = 255;
+
+    public const string NomeOriginalPadrao = "video.bin";
+
     public string ObjectKeyOriginal => $"{UserId}/{Id}/original";
 
     private Video()
     {
     }
 
-    public static Video Criar(Guid userId)
+    public static Video Criar(Guid userId, string? nomeOriginal)
     {
         if (userId == Guid.Empty)
         {
@@ -42,6 +48,7 @@ public sealed class Video
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            NomeOriginal = NormalizarNomeOriginal(nomeOriginal),
             Status = StatusVideo.EmTriagem,
             MotivoFalha = null,
             TotalFrames = null,
@@ -145,6 +152,17 @@ public sealed class Video
             throw new BusinessRuleException(
                 $"Transição inválida a partir de '{Status}'.");
         }
+    }
+
+    private static string NormalizarNomeOriginal(string? nomeOriginal)
+    {
+        var nome = nomeOriginal?.Trim();
+        if (string.IsNullOrEmpty(nome))
+        {
+            return NomeOriginalPadrao;
+        }
+
+        return nome.Length > NomeOriginalMaxLength ? nome[..NomeOriginalMaxLength] : nome;
     }
 
     private static void EnsureMotivo(string motivo)

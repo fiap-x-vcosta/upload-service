@@ -47,7 +47,7 @@ public sealed class VideosControllerTests
         _mediator.Setup(m => m.Send(It.IsAny<AceitarUploadCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AceitarUploadResult(videoId));
 
-        var file = new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "file", "a.mp4")
+        var file = new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "arquivo", "a.mp4")
         {
             Headers = new HeaderDictionary(),
             ContentType = "video/mp4"
@@ -56,6 +56,9 @@ public sealed class VideosControllerTests
         var result = await _controller.Upload(file, CancellationToken.None);
         var accepted = Assert.IsType<AcceptedResult>(result);
         Assert.NotNull(accepted.Value);
+        _mediator.Verify(m => m.Send(
+            It.Is<AceitarUploadCommand>(c => c.NomeOriginal == "a.mp4"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
