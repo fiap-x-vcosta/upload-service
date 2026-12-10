@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         videos.ToTable("videos");
         videos.HasKey(v => v.Id);
         videos.Property(v => v.UserId).IsRequired();
+        videos.Property(v => v.NomeOriginal).HasMaxLength(Video.NomeOriginalMaxLength).IsRequired();
         videos.Property(v => v.Status).HasConversion<short>().IsRequired();
         videos.Property(v => v.MotivoFalha);
         videos.Property(v => v.TotalFrames);

@@ -19,17 +19,19 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
     private static readonly string[] ArquivoObrigatorioErrors = ["Arquivo obrigatório."];
 
     [HttpPost]
-    public async Task<IActionResult> Upload(IFormFile? file, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload(
+        [FromForm(Name = "arquivo")] IFormFile? arquivo,
+        CancellationToken cancellationToken)
     {
-        if (file is null || file.Length == 0)
+        if (arquivo is null || arquivo.Length == 0)
         {
             return BadRequest(new { errors = ArquivoObrigatorioErrors });
         }
 
         var userId = GetUserId();
-        await using var stream = file.OpenReadStream();
+        await using var stream = arquivo.OpenReadStream();
         var result = await mediator.Send(
-            new AceitarUploadCommand(userId, stream, file.ContentType, file.Length),
+            new AceitarUploadCommand(userId, arquivo.FileName, stream, arquivo.ContentType, arquivo.Length),
             cancellationToken);
 
         return Accepted(new { videoId = result.VideoId });

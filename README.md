@@ -22,6 +22,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `GET` | `/upload/videos?limit&cursor` | JWT |
 | `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
 | `POST` | `/upload/videos/{id}/cancelamento` | JWT |
+| `GET` | `/system/upload/videos/{videoId}` | `X-Service-Key` |
 
 ## Layout
 
@@ -30,7 +31,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `src/Domain` | `Video`, `StatusVideo`, tags de thumb |
 | `src/Application` | UseCases MediatR + ports |
 | `src/Infrastructure` | EF, storage, FFmpeg, outbox/inbox, workers |
-| `src/Api` | Controllers `Business/` |
+| `src/Api` | Controllers `Business/` + `SystemApi/` |
 | `docs/modelo-de-dados.md` | ER do serviço |
 | `docs/requestly/` | Collection Requestly |
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |

@@ -16,7 +16,7 @@ public sealed class VideoRepositoryCursorTests
             .Options);
         var repo = new VideoRepository(db);
         var userId = Guid.NewGuid();
-        await repo.AddAsync(Video.Criar(userId));
+        await repo.AddAsync(Video.Criar(userId, "video.mp4"));
         await db.SaveChangesAsync();
 
         var (items, next) = await repo.ListByOwnerAsync(userId, 10, "%%%");

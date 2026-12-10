@@ -32,7 +32,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
         using var form = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(new byte[64]);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        form.Add(fileContent, "file", "sample.mp4");
+        form.Add(fileContent, "arquivo", "sample.mp4");
 
         var uploadResponse = await client.PostAsync("/upload/videos", form);
         Assert.Equal(HttpStatusCode.Accepted, uploadResponse.StatusCode);
@@ -51,6 +51,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
         var list = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(JsonValueKind.Array, list.GetProperty("items").ValueKind);
         Assert.Equal("Enfileirado", list.GetProperty("items")[0].GetProperty("status").GetString());
+        Assert.Equal("sample.mp4", list.GetProperty("items")[0].GetProperty("nomeOriginal").GetString());
 
         var thumbs = list.GetProperty("items")[0].GetProperty("thumbs");
         Assert.Equal(JsonValueKind.Array, thumbs.ValueKind);
@@ -78,7 +79,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
     {
         var client = factory.CreateClient();
         using var form = new MultipartFormDataContent();
-        form.Add(new ByteArrayContent([1, 2, 3]), "file", "a.mp4");
+        form.Add(new ByteArrayContent([1, 2, 3]), "arquivo", "a.mp4");
         var response = await client.PostAsync("/upload/videos", form);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

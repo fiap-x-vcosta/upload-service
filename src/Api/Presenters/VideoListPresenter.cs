@@ -11,6 +11,7 @@ public sealed class VideoListPresenter
             Items = result.Items.Select(i => new VideoListItemViewModel
             {
                 VideoId = i.VideoId,
+                NomeOriginal = i.NomeOriginal,
                 Status = i.Status.ToString(),
                 Motivo = i.MotivoFalha,
                 CriadoEm = i.CriadoEm,

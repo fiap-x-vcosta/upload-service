@@ -17,8 +17,8 @@ public sealed class VideoRepositoryListBranchesTests
 
         var repo = new VideoRepository(db);
         var userId = Guid.NewGuid();
-        var older = Video.Criar(userId);
-        var newer = Video.Criar(userId);
+        var older = Video.Criar(userId, "video.mp4");
+        var newer = Video.Criar(userId, "video.mp4");
         SetCriadoEm(older, DateTime.UtcNow.AddMinutes(-10));
         SetCriadoEm(newer, DateTime.UtcNow);
         await repo.AddAsync(older);

@@ -11,7 +11,7 @@ public sealed class ListarVideosQueryHandlerTests
     [Fact]
     public async Task Handle_Enfileirado_RetornaUrlsDasThumbs()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
@@ -21,6 +21,7 @@ public sealed class ListarVideosQueryHandlerTests
         var result = await handler.Handle(new ListarVideosQuery(video.UserId, 20, null), CancellationToken.None);
 
         Assert.Single(result.Items);
+        Assert.Equal("video.mp4", result.Items[0].NomeOriginal);
         Assert.Equal(StatusVideo.Enfileirado, result.Items[0].Status);
         Assert.Equal(10, result.Items[0].DurationSeconds);
         Assert.Equal(1280, result.Items[0].Width);
@@ -34,7 +35,7 @@ public sealed class ListarVideosQueryHandlerTests
     [Fact]
     public async Task Handle_EmTriagem_ThumbsVazio()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<Video> { video }, null));

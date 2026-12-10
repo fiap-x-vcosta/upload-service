@@ -18,6 +18,7 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
 
         var mapped = items.Select(v => new VideoListItem(
             v.Id,
+            v.NomeOriginal,
             v.Status,
             v.MotivoFalha,
             v.CriadoEm,

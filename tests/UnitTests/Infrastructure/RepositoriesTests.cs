@@ -25,8 +25,8 @@ public sealed class RepositoriesTests
         var repo = new VideoRepository(db);
         var uow = new UnitOfWork(db);
         var userId = Guid.NewGuid();
-        var a = Video.Criar(userId);
-        var b = Video.Criar(userId);
+        var a = Video.Criar(userId, "video.mp4");
+        var b = Video.Criar(userId, "video.mp4");
         await repo.AddAsync(a);
         await repo.AddAsync(b);
         await uow.SaveChangesAsync();
@@ -73,7 +73,7 @@ public sealed class RepositoriesTests
     {
         await using var db = CreateDb();
         var uow = new UnitOfWork(db);
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
 
         await using (var tx = await uow.BeginTransactionAsync())
         {
@@ -90,7 +90,7 @@ public sealed class RepositoriesTests
     {
         await using var db = CreateDb();
         var uow = new UnitOfWork(db);
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
 
         await using (await uow.BeginTransactionAsync())
         {

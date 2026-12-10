@@ -16,7 +16,7 @@ public sealed class InfrastructureBranchTests
     [Fact]
     public void UploadEventFactory_PersistenciaFalha()
     {
-        var video = Video.Criar(Guid.NewGuid());
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         var factory = new UploadEventFactory();
         var msg = factory.PersistenciaFalha(video, "boom");
         Assert.Contains("boom", msg.Payload, StringComparison.Ordinal);

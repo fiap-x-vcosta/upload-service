@@ -9,6 +9,7 @@ public sealed record ListarVideosResult(IReadOnlyList<VideoListItem> Items, stri
 
 public sealed record VideoListItem(
     Guid VideoId,
+    string NomeOriginal,
     StatusVideo Status,
     string? MotivoFalha,
     DateTime CriadoEm,

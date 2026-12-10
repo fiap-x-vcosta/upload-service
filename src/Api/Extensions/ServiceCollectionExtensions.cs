@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
         services.AddInfrastructure(configuration);
 
         services.AddScoped<VideoListPresenter>();
+        services.AddScoped<VideoSystemPresenter>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(
