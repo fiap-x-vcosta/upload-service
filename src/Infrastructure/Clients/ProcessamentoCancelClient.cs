@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using Application.Abstractions.Clients;
+using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using BuildingBlocks.Http.Auth;
+using BuildingBlocks.Http.Logging;
 using Domain.Exceptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -32,7 +34,7 @@ public sealed class ProcessamentoCancelClient(
         var baseUrl = options.Value.BaseUrl;
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            logger.LogWarning("Processamento:BaseUrl vazio; cancelamento HTTP ignorado para {VideoId}", videoId);
+            logger.LogWarning("Processamento:BaseUrl vazio; cancelamento HTTP ignorado");
             return;
         }
 
@@ -44,12 +46,15 @@ public sealed class ProcessamentoCancelClient(
             return;
         }
 
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        logger.LogWarning(
-            "Cancelamento no processamento falhou para {VideoId}: {StatusCode} {Body}",
-            videoId,
-            (int)response.StatusCode,
-            body);
+        using (LogEnrichment.Push(
+                   userId: userId,
+                   videoId: videoId,
+                   eventName: ObservabilityEventNames.CancelamentoProcessamentoIndisponivel))
+        {
+            logger.LogWarning(
+                "Cancelamento no processamento falhou com status {StatusCode}",
+                (int)response.StatusCode);
+        }
 
         throw response.StatusCode switch
         {
@@ -58,7 +63,7 @@ public sealed class ProcessamentoCancelClient(
             HttpStatusCode.Conflict => new BusinessRuleException(
                 "Cancelamento recusado pelo processamento (estado incompatível)."),
             _ => new InvalidOperationException(
-                $"Processamento cancel HTTP {(int)response.StatusCode}: {body}")
+                $"Processamento cancel HTTP {(int)response.StatusCode}")
         };
     }
 

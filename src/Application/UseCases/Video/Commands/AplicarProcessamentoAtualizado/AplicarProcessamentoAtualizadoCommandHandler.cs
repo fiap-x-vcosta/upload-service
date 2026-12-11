@@ -1,9 +1,11 @@
 using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
+using Application.Logging;
 using Application.Options;
 using Domain.Entities;
 using Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Application.UseCases.Video.Commands.AplicarProcessamentoAtualizado;
@@ -13,7 +15,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
     IInboxRepository inbox,
     IObjectStorage storage,
     IUnitOfWork unitOfWork,
-    IOptions<StorageOptions> storageOptions)
+    IOptions<StorageOptions> storageOptions,
+    ILogger<AplicarProcessamentoAtualizadoCommandHandler> logger)
     : IRequestHandler<AplicarProcessamentoAtualizadoCommand>
 {
     public async Task Handle(AplicarProcessamentoAtualizadoCommand request, CancellationToken cancellationToken)
@@ -58,6 +61,15 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
 
         await inbox.AddAsync(InboxMessage.Create(request.EventId, DateTimeOffset.UtcNow), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        using (DomainLogScope.Begin(
+                   logger,
+                   ObservabilityEventNames.StatusProjetado,
+                   userId: video.UserId,
+                   videoId: video.Id))
+        {
+            logger.LogInformation("Status do vídeo projetado: {Status}", status);
+        }
     }
 
     private async Task DeleteOriginalAndThumbsAsync(Domain.Entities.Video video, CancellationToken cancellationToken)

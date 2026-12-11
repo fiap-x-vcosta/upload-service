@@ -1,14 +1,17 @@
 using Application.Abstractions.Clients;
 using Application.Abstractions.Persistence;
+using Application.Logging;
 using Domain.Exceptions;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.UseCases.Video.Commands.SolicitarCancelamento;
 
 public sealed class SolicitarCancelamentoCommandHandler(
     IVideoRepository videos,
     IUnitOfWork unitOfWork,
-    IProcessamentoCancelClient processamentoCancelClient)
+    IProcessamentoCancelClient processamentoCancelClient,
+    ILogger<SolicitarCancelamentoCommandHandler> logger)
     : IRequestHandler<SolicitarCancelamentoCommand>
 {
     public async Task Handle(SolicitarCancelamentoCommand request, CancellationToken cancellationToken)
@@ -29,5 +32,14 @@ public sealed class SolicitarCancelamentoCommandHandler(
             video.UserId,
             cancellationToken);
         await tx.CommitAsync(cancellationToken);
+
+        using (DomainLogScope.Begin(
+                   logger,
+                   ObservabilityEventNames.CancelamentoSolicitado,
+                   userId: video.UserId,
+                   videoId: video.Id))
+        {
+            logger.LogInformation("Cancelamento solicitado");
+        }
     }
 }

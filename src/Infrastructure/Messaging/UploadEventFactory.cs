@@ -1,5 +1,6 @@
 using Application.Abstractions.Messaging;
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Correlation;
 using Domain.Entities;
 
 namespace Infrastructure.Messaging;
@@ -29,8 +30,9 @@ public sealed class UploadEventFactory : IUploadEventFactory
         {
             EventId = Guid.NewGuid(),
             Type = EventTypes.UploadVideoAtualizado,
-            Version = 1,
+            Version = EventVersions.Current,
             OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = CorrelationContext.Current ?? Guid.NewGuid().ToString("N"),
             Data = new UploadVideoAtualizadoData
             {
                 VideoId = video.Id,

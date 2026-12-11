@@ -7,6 +7,7 @@ using Application.UseCases.Video.Commands.ProcessarTriagem;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Application;
@@ -28,7 +29,8 @@ public sealed class ProcessarTriagemExtraTests
             Mock.Of<IUploadEventFactory>(),
             Mock.Of<IOutboxRepository>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
 
         Assert.False(await handler.Handle(new ProcessarTriagemCommand(Guid.NewGuid()), CancellationToken.None));
     }
@@ -57,7 +59,8 @@ public sealed class ProcessarTriagemExtraTests
             events.Object,
             Mock.Of<IOutboxRepository>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
 
         Assert.True(await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None));
         Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
@@ -90,7 +93,8 @@ public sealed class ProcessarTriagemExtraTests
             events.Object,
             Mock.Of<IOutboxRepository>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
 
         Assert.True(await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None));
         Assert.Equal(StatusVideo.FalhaAoPersistir, video.Status);

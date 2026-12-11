@@ -7,6 +7,7 @@ using Application.UseCases.Video.Commands.ProcessarTriagem;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Application;
@@ -41,7 +42,8 @@ public sealed class ProcessarTriagemCommandHandlerTests
             events.Object,
             outbox.Object,
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
 
         var ok = await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None);
 
@@ -90,7 +92,8 @@ public sealed class ProcessarTriagemCommandHandlerTests
             events.Object,
             outbox.Object,
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
 
         var ok = await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None);
 
