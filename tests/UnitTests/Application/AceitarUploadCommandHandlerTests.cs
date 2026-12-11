@@ -4,6 +4,7 @@ using Application.Options;
 using Application.UseCases.Video.Commands.AceitarUpload;
 using Domain.Entities;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Application;
@@ -25,7 +26,8 @@ public sealed class AceitarUploadCommandHandlerTests
             videos.Object,
             storage.Object,
             uow.Object,
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<AceitarUploadCommandHandler>.Instance);
 
         await using var content = new MemoryStream([1, 2, 3, 4]);
         var result = await handler.Handle(
@@ -51,7 +53,8 @@ public sealed class AceitarUploadCommandHandlerTests
             Mock.Of<IVideoRepository>(),
             Mock.Of<IObjectStorage>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions { MaxUploadBytes = 10 }));
+            Options.Create(new StorageOptions { MaxUploadBytes = 10 }),
+            NullLogger<AceitarUploadCommandHandler>.Instance);
 
         await using var content = new MemoryStream(new byte[11]);
         await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(

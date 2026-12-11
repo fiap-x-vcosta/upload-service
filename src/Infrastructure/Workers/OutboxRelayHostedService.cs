@@ -1,5 +1,8 @@
 using Application.Abstractions.Persistence;
+using Application.Logging;
+using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Logging;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Tracing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +27,10 @@ public sealed class OutboxRelayHostedService(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Falha no relay da outbox");
+                using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerOutboxFalhou))
+                {
+                    logger.LogError(ex, "Falha ao publicar mensagens pendentes da outbox");
+                }
             }
 
             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
@@ -42,13 +48,17 @@ public sealed class OutboxRelayHostedService(
         {
             var attributes = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["eventType"] = message.Type
+                [PubSubAttributeNames.EventType] = message.Type
             };
 
             var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(message.Payload);
-            if (envelope?.Data is not null)
+            if (envelope is not null)
             {
-                PubSubFilterAttributesCopy(envelope.Data, attributes);
+                attributes[PubSubAttributeNames.CorrelationId] = envelope.CorrelationId;
+                if (envelope.Data is not null)
+                {
+                    PubSubFilterAttributesCopy(envelope.Data, attributes);
+                }
             }
 
             tracePropagator.Inject(attributes, TopicIds.UploadVideoAtualizado);

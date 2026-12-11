@@ -5,6 +5,7 @@ using Application.UseCases.Video.Commands.AplicarProcessamentoAtualizado;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Application;
@@ -26,7 +27,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             inbox.Object,
             Mock.Of<IObjectStorage>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
 
         await handler.Handle(
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "iniciado", null),
@@ -47,7 +49,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             inbox.Object,
             Mock.Of<IObjectStorage>(),
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
 
         await handler.Handle(
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "iniciado", null),
@@ -73,7 +76,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             inbox.Object,
             storage.Object,
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
 
         await handler.Handle(
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "sucesso", null),
@@ -102,7 +106,8 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             inbox.Object,
             storage.Object,
             Mock.Of<IUnitOfWork>(),
-            Options.Create(new StorageOptions()));
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
 
         await handler.Handle(
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "falha", "x"),

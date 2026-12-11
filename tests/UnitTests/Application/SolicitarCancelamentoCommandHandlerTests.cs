@@ -4,6 +4,7 @@ using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace UnitTests.Application;
@@ -23,7 +24,8 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
         var handler = new SolicitarCancelamentoCommandHandler(
             videos.Object,
             uow.Object,
-            client.Object);
+            client.Object,
+            NullLogger<SolicitarCancelamentoCommandHandler>.Instance);
 
         await handler.Handle(new SolicitarCancelamentoCommand(video.UserId, video.Id), CancellationToken.None);
 
@@ -43,7 +45,8 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
         var handler = new SolicitarCancelamentoCommandHandler(
             videos.Object,
             Mock.Of<IUnitOfWork>(),
-            Mock.Of<IProcessamentoCancelClient>());
+            Mock.Of<IProcessamentoCancelClient>(),
+            NullLogger<SolicitarCancelamentoCommandHandler>.Instance);
 
         await Assert.ThrowsAsync<DomainNotFoundException>(() => handler.Handle(
             new SolicitarCancelamentoCommand(Guid.NewGuid(), Guid.NewGuid()),
@@ -65,7 +68,8 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
         var handler = new SolicitarCancelamentoCommandHandler(
             videos.Object,
             uow.Object,
-            client.Object);
+            client.Object,
+            NullLogger<SolicitarCancelamentoCommandHandler>.Instance);
 
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
             handler.Handle(new SolicitarCancelamentoCommand(video.UserId, video.Id), CancellationToken.None));

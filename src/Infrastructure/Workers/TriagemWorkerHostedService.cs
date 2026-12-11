@@ -1,5 +1,8 @@
 using Application.Abstractions.Persistence;
+using Application.Logging;
+using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using Application.UseCases.Video.Commands.ProcessarTriagem;
+using BuildingBlocks.Http.Logging;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,7 +28,10 @@ public sealed class TriagemWorkerHostedService(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Falha no worker de triagem");
+                using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerTriagemFalhou))
+                {
+                    logger.LogError(ex, "Falha ao processar triagem de vídeo");
+                }
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }

@@ -1,7 +1,9 @@
 using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
+using Application.Logging;
 using Application.Options;
 using MediatR;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Application.UseCases.Video.Commands.AceitarUpload;
@@ -10,7 +12,8 @@ public sealed class AceitarUploadCommandHandler(
     IVideoRepository videos,
     IObjectStorage storage,
     IUnitOfWork unitOfWork,
-    IOptions<StorageOptions> storageOptions) : IRequestHandler<AceitarUploadCommand, AceitarUploadResult>
+    IOptions<StorageOptions> storageOptions,
+    ILogger<AceitarUploadCommandHandler> logger) : IRequestHandler<AceitarUploadCommand, AceitarUploadResult>
 {
     public async Task<AceitarUploadResult> Handle(AceitarUploadCommand request, CancellationToken cancellationToken)
     {
@@ -37,6 +40,15 @@ public sealed class AceitarUploadCommandHandler(
 
         await videos.AddAsync(video, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        using (DomainLogScope.Begin(
+                   logger,
+                   ObservabilityEventNames.VideoAceito,
+                   userId: video.UserId,
+                   videoId: video.Id))
+        {
+            logger.LogInformation("Vídeo aceito para triagem");
+        }
 
         return new AceitarUploadResult(video.Id);
     }

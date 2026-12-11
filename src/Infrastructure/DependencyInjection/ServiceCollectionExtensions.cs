@@ -5,6 +5,7 @@ using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
 using Application.Options;
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Correlation;
 using BuildingBlocks.Messaging;
 using Infrastructure.Clients;
 using Infrastructure.Database;
@@ -77,7 +78,7 @@ public static class ServiceCollectionExtensions
             {
                 client.BaseAddress = new Uri(options.BaseUrl);
             }
-        });
+        }).AddCorrelationIdPropagation();
 
         var useInMemoryPubSub = configuration.GetValue("PubSub:UseInMemory", false)
             || string.Equals(

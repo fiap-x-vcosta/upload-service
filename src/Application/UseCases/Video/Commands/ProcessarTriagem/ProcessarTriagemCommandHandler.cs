@@ -2,10 +2,12 @@ using Application.Abstractions.Media;
 using Application.Abstractions.Messaging;
 using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
+using Application.Logging;
 using Application.Options;
 using Domain.Enums;
 using Domain.Services;
 using MediatR;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Application.UseCases.Video.Commands.ProcessarTriagem;
@@ -18,7 +20,8 @@ public sealed class ProcessarTriagemCommandHandler(
     IUploadEventFactory eventFactory,
     IOutboxRepository outbox,
     IUnitOfWork unitOfWork,
-    IOptions<StorageOptions> storageOptions) : IRequestHandler<ProcessarTriagemCommand, bool>
+    IOptions<StorageOptions> storageOptions,
+    ILogger<ProcessarTriagemCommandHandler> logger) : IRequestHandler<ProcessarTriagemCommand, bool>
 {
     public async Task<bool> Handle(ProcessarTriagemCommand request, CancellationToken cancellationToken)
     {
@@ -26,6 +29,11 @@ public sealed class ProcessarTriagemCommandHandler(
         if (video is null || video.Status != StatusVideo.EmTriagem)
         {
             return false;
+        }
+
+        using (BeginScope(ObservabilityEventNames.TriagemIniciada, video))
+        {
+            logger.LogInformation("Triagem iniciada");
         }
 
         var options = storageOptions.Value;
@@ -109,12 +117,27 @@ public sealed class ProcessarTriagemCommandHandler(
                 await outbox.AddAsync(eventFactory.TriagemSucesso(video), cancellationToken);
                 await outbox.AddAsync(eventFactory.PersistenciaSucesso(video, signedUrl), cancellationToken);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+
+                using (BeginScope(ObservabilityEventNames.TriagemSucesso, video))
+                {
+                    logger.LogInformation("Triagem concluída com sucesso");
+                }
+
+                using (BeginScope(ObservabilityEventNames.PersistenciaSucesso, video))
+                {
+                    logger.LogInformation("Mídia persistida com sucesso");
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 video.MarcarFalhaAoPersistir(ex.Message);
                 await outbox.AddAsync(eventFactory.PersistenciaFalha(video, ex.Message), cancellationToken);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+
+                using (BeginScope(ObservabilityEventNames.PersistenciaFalha, video))
+                {
+                    logger.LogError(ex, "Falha ao persistir mídia após triagem");
+                }
             }
 
             return true;
@@ -138,5 +161,13 @@ public sealed class ProcessarTriagemCommandHandler(
         video.RejeitarNaTriagem(motivo);
         await outbox.AddAsync(eventFactory.TriagemFalha(video, motivo), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        using (BeginScope(ObservabilityEventNames.TriagemRejeitada, video))
+        {
+            logger.LogWarning("Vídeo rejeitado na triagem");
+        }
     }
+
+    private IDisposable BeginScope(string eventName, Domain.Entities.Video video) =>
+        DomainLogScope.Begin(logger, eventName, userId: video.UserId, videoId: video.Id);
 }

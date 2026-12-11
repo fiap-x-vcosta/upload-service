@@ -1,4 +1,5 @@
 using BuildingBlocks.Events;
+using BuildingBlocks.Http.Correlation;
 using Domain.Entities;
 using Infrastructure.Messaging;
 
@@ -25,5 +26,40 @@ public sealed class UploadEventFactoryTests
         Assert.DoesNotContain("sizeBytes", persistencia.Payload, StringComparison.Ordinal);
         Assert.DoesNotContain("totalFrames", triagem.Payload, StringComparison.Ordinal);
         Assert.Contains("motivo", falha.Payload, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ComCorrelationContext_UsaCorrelationIdEVersaoAtual()
+    {
+        // Arrange
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var factory = new UploadEventFactory();
+
+        // Act
+        using var scope = CorrelationContext.Begin("corr-123");
+        var message = factory.TriagemFalha(video, "x");
+        var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(message.Payload);
+
+        // Assert
+        Assert.NotNull(envelope);
+        Assert.Equal("corr-123", envelope.CorrelationId);
+        Assert.Equal(EventVersions.Current, envelope.Version);
+        Assert.Equal(EventVersions.Current, message.Version);
+    }
+
+    [Fact]
+    public void SemCorrelationContext_GeraCorrelationIdEmFormatoN()
+    {
+        // Arrange
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var factory = new UploadEventFactory();
+
+        // Act
+        var message = factory.TriagemFalha(video, "x");
+        var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(message.Payload);
+
+        // Assert
+        Assert.NotNull(envelope);
+        Assert.True(Guid.TryParseExact(envelope.CorrelationId, "N", out _));
     }
 }
