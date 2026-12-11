@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Application.Abstractions.Clients;
-using Application.Logging;
 using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using BuildingBlocks.Http.Auth;
 using BuildingBlocks.Http.Logging;

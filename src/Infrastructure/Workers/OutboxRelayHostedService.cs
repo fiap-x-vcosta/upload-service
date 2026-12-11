@@ -1,5 +1,4 @@
 using Application.Abstractions.Persistence;
-using Application.Logging;
 using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using BuildingBlocks.Events;
 using BuildingBlocks.Http.Logging;
@@ -55,10 +54,7 @@ public sealed class OutboxRelayHostedService(
             if (envelope is not null)
             {
                 attributes[PubSubAttributeNames.CorrelationId] = envelope.CorrelationId;
-                if (envelope.Data is not null)
-                {
-                    PubSubFilterAttributesCopy(envelope.Data, attributes);
-                }
+                PubSubFilterAttributesCopy(envelope.Data, attributes);
             }
 
             tracePropagator.Inject(attributes, TopicIds.UploadVideoAtualizado);

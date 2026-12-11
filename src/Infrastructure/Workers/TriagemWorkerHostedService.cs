@@ -1,5 +1,4 @@
 using Application.Abstractions.Persistence;
-using Application.Logging;
 using ObservabilityEventNames = Application.Logging.ObservabilityEventNames;
 using Application.UseCases.Video.Commands.ProcessarTriagem;
 using BuildingBlocks.Http.Logging;
