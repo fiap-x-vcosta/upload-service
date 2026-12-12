@@ -87,12 +87,24 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
                        ObservabilityEventNames.VideoConcluido,
                        userId: video.UserId,
                        videoId: video.Id,
-                       duracaoSegundos: duracaoSegundos))
+                       duracaoSegundos: duracaoSegundos,
+                       razaoPorDuracaoVideo: RazaoPorDuracaoVideo(duracaoSegundos, video.DurationSeconds),
+                       segundosPorMb: SegundosPorMb(duracaoSegundos, video.SizeBytes)))
             {
                 logger.LogInformation("Vídeo concluído em {DuracaoSegundos}s", duracaoSegundos);
             }
         }
     }
+
+    private static double? RazaoPorDuracaoVideo(double duracaoSegundos, double? duracaoVideoSegundos) =>
+        duracaoVideoSegundos is > 0
+            ? Math.Round(duracaoSegundos / duracaoVideoSegundos.Value, 4)
+            : null;
+
+    private static double? SegundosPorMb(double duracaoSegundos, long? tamanhoBytes) =>
+        tamanhoBytes is > 0
+            ? Math.Round(duracaoSegundos / (tamanhoBytes.Value / 1_048_576d), 4)
+            : null;
 
     private static bool StatusJaAplicado(StatusVideo atual, string status) =>
         status switch

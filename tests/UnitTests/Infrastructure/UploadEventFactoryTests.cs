@@ -24,7 +24,11 @@ public sealed class UploadEventFactoryTests
         Assert.Contains("1000", persistencia.Payload, StringComparison.Ordinal);
         Assert.DoesNotContain("durationSeconds", persistencia.Payload, StringComparison.Ordinal);
         Assert.DoesNotContain("sizeBytes", persistencia.Payload, StringComparison.Ordinal);
+        Assert.Contains("duracaoSegundos", persistencia.Payload, StringComparison.Ordinal);
+        Assert.Contains("tamanhoBytes", persistencia.Payload, StringComparison.Ordinal);
         Assert.DoesNotContain("totalFrames", triagem.Payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("duracaoSegundos", triagem.Payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("tamanhoBytes", triagem.Payload, StringComparison.Ordinal);
         Assert.Contains("motivo", falha.Payload, StringComparison.OrdinalIgnoreCase);
     }
 

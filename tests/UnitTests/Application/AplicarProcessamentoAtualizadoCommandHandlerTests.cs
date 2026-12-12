@@ -150,6 +150,10 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
         Assert.Equal(video.UserId, concluido["userId"]);
         var duracao = Assert.IsType<double>(concluido["duracaoSegundos"]);
         Assert.True(duracao >= 0);
+        var razao = Assert.IsType<double>(concluido["razaoPorDuracaoVideo"]);
+        Assert.True(razao >= 0);
+        var porMb = Assert.IsType<double>(concluido["segundosPorMb"]);
+        Assert.True(porMb >= 0);
     }
 
     [Fact]
