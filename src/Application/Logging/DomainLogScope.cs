@@ -8,7 +8,8 @@ internal static class DomainLogScope
         ILogger logger,
         string eventName,
         Guid? userId = null,
-        Guid? videoId = null)
+        Guid? videoId = null,
+        double? duracaoSegundos = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
@@ -26,6 +27,11 @@ internal static class DomainLogScope
         if (videoId is { } vid)
         {
             state["videoId"] = vid;
+        }
+
+        if (duracaoSegundos is { } duracao)
+        {
+            state["duracaoSegundos"] = duracao;
         }
 
         return logger.BeginScope(state) ?? NullScope.Instance;

@@ -16,6 +16,8 @@ public static class ObservabilityEventNames
 
     public const string StatusProjetado = "upload.status.projetado";
 
+    public const string VideoConcluido = "upload.video.concluido";
+
     public const string CancelamentoSolicitado = "upload.cancelamento.solicitado";
 
     public const string CancelamentoProcessamentoIndisponivel = "upload.cancelamento.processamento_indisponivel";
