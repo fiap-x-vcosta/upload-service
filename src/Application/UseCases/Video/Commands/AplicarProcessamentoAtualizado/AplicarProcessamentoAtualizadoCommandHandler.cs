@@ -35,6 +35,14 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
         }
 
         var status = request.Status.Trim().ToLowerInvariant();
+        if (StatusJaAplicado(video.Status, status))
+        {
+            await inbox.AddAsync(InboxMessage.Create(request.EventId, DateTimeOffset.UtcNow), cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            logger.LogDebug("Evento de processamento duplicado ignorado: {Status}", status);
+            return;
+        }
+
         switch (status)
         {
             case "iniciado":
@@ -85,6 +93,19 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
             }
         }
     }
+
+    private static bool StatusJaAplicado(StatusVideo atual, string status) =>
+        status switch
+        {
+            "iniciado" => atual is StatusVideo.Processando
+                or StatusVideo.Sucesso
+                or StatusVideo.Falha
+                or StatusVideo.Cancelado,
+            "sucesso" => atual is StatusVideo.Sucesso,
+            "falha" => atual is StatusVideo.Falha,
+            "cancelado" => atual is StatusVideo.Cancelado,
+            _ => false
+        };
 
     private async Task DeleteOriginalAndThumbsAsync(Domain.Entities.Video video, CancellationToken cancellationToken)
     {

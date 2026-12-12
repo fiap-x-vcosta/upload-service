@@ -38,6 +38,79 @@ public sealed class AplicarProcessamentoExtraTests
         Assert.Equal(StatusVideo.Cancelado, video.Status);
     }
 
+    [Theory]
+    [InlineData("sucesso")]
+    [InlineData("iniciado")]
+    public async Task Handle_SucessoJaAplicado_IgnoraDuplicadoERegistraInbox(string status)
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
+        video.MarcarProcessando();
+        video.MarcarSucesso();
+        var eventId = Guid.NewGuid();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var storage = new Mock<IObjectStorage>(MockBehavior.Strict);
+        var uow = new Mock<IUnitOfWork>();
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            storage.Object,
+            uow.Object,
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(eventId, video.Id, video.UserId, status, null),
+            CancellationToken.None);
+
+        Assert.Equal(StatusVideo.Sucesso, video.Status);
+        inbox.Verify(
+            i => i.AddAsync(It.Is<InboxMessage>(m => m.EventId == eventId), It.IsAny<CancellationToken>()),
+            Times.Once);
+        uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("falha")]
+    [InlineData("cancelado")]
+    public async Task Handle_TerminalJaAplicado_IgnoraDuplicado(string status)
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
+        if (status == "falha")
+        {
+            video.MarcarFalha("erro");
+        }
+        else
+        {
+            video.MarcarCancelado();
+        }
+
+        var esperado = video.Status;
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(MockBehavior.Strict),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, status, "motivo"),
+            CancellationToken.None);
+
+        Assert.Equal(esperado, video.Status);
+    }
+
     [Fact]
     public async Task Handle_StatusInvalido_Lanca()
     {
