@@ -4,6 +4,7 @@ using BuildingBlocks.Events;
 using BuildingBlocks.Http.Logging;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Tracing;
+using Domain.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,32 +42,47 @@ public sealed class OutboxRelayHostedService(
         using var scope = scopeFactory.CreateScope();
         var outbox = scope.ServiceProvider.GetRequiredService<IOutboxRepository>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        var unpublished = await outbox.ListUnpublishedAsync(20, cancellationToken);
-
-        foreach (var message in unpublished)
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var attributes = new Dictionary<string, string>(StringComparer.Ordinal)
+            var unpublished = await outbox.ListUnpublishedAsync(20, cancellationToken);
+            foreach (var message in unpublished)
             {
-                [PubSubAttributeNames.EventType] = message.Type
-            };
-
-            var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(message.Payload);
-            if (envelope is not null)
-            {
-                attributes[PubSubAttributeNames.CorrelationId] = envelope.CorrelationId;
-                PubSubFilterAttributesCopy(envelope.Data, attributes);
+                await PublishAsync(message, unitOfWork, cancellationToken);
             }
-
-            tracePropagator.Inject(attributes, TopicIds.UploadVideoAtualizado);
-            await transport.PublishAsync(
-                TopicIds.UploadVideoAtualizado,
-                message.Payload,
-                attributes,
-                cancellationToken);
-
-            message.MarkPublished(DateTimeOffset.UtcNow);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+        finally
+        {
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+    }
+
+    private async Task PublishAsync(
+        OutboxMessage message,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        var attributes = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [PubSubAttributeNames.EventType] = message.Type
+        };
+
+        var envelope = EventJson.Deserialize<UploadVideoAtualizadoData>(message.Payload);
+        if (envelope is not null)
+        {
+            attributes[PubSubAttributeNames.CorrelationId] = envelope.CorrelationId;
+            PubSubFilterAttributesCopy(envelope.Data, attributes);
+        }
+
+        tracePropagator.Inject(attributes, TopicIds.UploadVideoAtualizado);
+        await transport.PublishAsync(
+            TopicIds.UploadVideoAtualizado,
+            message.Payload,
+            attributes,
+            cancellationToken);
+
+        message.MarkPublished(DateTimeOffset.UtcNow);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private static void PubSubFilterAttributesCopy(

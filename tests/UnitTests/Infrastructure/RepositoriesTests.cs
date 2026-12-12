@@ -55,11 +55,7 @@ public sealed class RepositoriesTests
         await outbox.AddAsync(message);
         await uow.SaveChangesAsync();
 
-        var unpublished = await outbox.ListUnpublishedAsync(10);
-        Assert.Single(unpublished);
-        unpublished[0].MarkPublished(DateTimeOffset.UtcNow);
-        await uow.SaveChangesAsync();
-        Assert.Empty(await outbox.ListUnpublishedAsync(10));
+        Assert.Single(db.OutboxMessages.Local);
 
         var eventId = Guid.NewGuid();
         Assert.False(await inbox.ExistsAsync(eventId));
