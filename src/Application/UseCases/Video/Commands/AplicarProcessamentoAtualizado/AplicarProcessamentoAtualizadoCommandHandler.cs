@@ -70,6 +70,20 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
         {
             logger.LogInformation("Status do vídeo projetado: {Status}", status);
         }
+
+        if (status == "sucesso")
+        {
+            var duracaoSegundos = Math.Round((DateTime.UtcNow - video.CriadoEm).TotalSeconds, 3);
+            using (DomainLogScope.Begin(
+                       logger,
+                       ObservabilityEventNames.VideoConcluido,
+                       userId: video.UserId,
+                       videoId: video.Id,
+                       duracaoSegundos: duracaoSegundos))
+            {
+                logger.LogInformation("Vídeo concluído em {DuracaoSegundos}s", duracaoSegundos);
+            }
+        }
     }
 
     private async Task DeleteOriginalAndThumbsAsync(Domain.Entities.Video video, CancellationToken cancellationToken)

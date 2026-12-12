@@ -118,4 +118,63 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             s => s.DeleteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Exactly(6));
     }
+
+    [Fact]
+    public async Task Handle_Sucesso_LogaVideoConcluidoComDuracao()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
+        video.MarcarProcessando();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var logger = new ScopeCapturingLogger<AplicarProcessamentoAtualizadoCommandHandler>();
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()),
+            logger);
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "sucesso", null),
+            CancellationToken.None);
+
+        var concluido = Assert.Single(
+            logger.Scopes,
+            scope => Equals(scope["eventName"], "upload.video.concluido"));
+        Assert.Equal(video.Id, concluido["videoId"]);
+        Assert.Equal(video.UserId, concluido["userId"]);
+        var duracao = Assert.IsType<double>(concluido["duracaoSegundos"]);
+        Assert.True(duracao >= 0);
+    }
+
+    [Fact]
+    public async Task Handle_Iniciado_NaoLogaVideoConcluido()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var logger = new ScopeCapturingLogger<AplicarProcessamentoAtualizadoCommandHandler>();
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()),
+            logger);
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "iniciado", null),
+            CancellationToken.None);
+
+        Assert.DoesNotContain(logger.Scopes, scope => Equals(scope["eventName"], "upload.video.concluido"));
+    }
 }
