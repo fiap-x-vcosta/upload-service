@@ -26,6 +26,7 @@ public sealed class UploadEventFactory : IUploadEventFactory
         string? motivo,
         string? signedReadUrl)
     {
+        var handoff = etapa == UploadEtapa.Persistencia && resultado == UploadResultado.Sucesso;
         var envelope = new EventEnvelope<UploadVideoAtualizadoData>
         {
             EventId = Guid.NewGuid(),
@@ -41,9 +42,9 @@ public sealed class UploadEventFactory : IUploadEventFactory
                 Resultado = resultado,
                 Motivo = motivo,
                 SignedReadUrl = signedReadUrl,
-                TotalFrames = etapa == UploadEtapa.Persistencia && resultado == UploadResultado.Sucesso
-                    ? video.TotalFrames
-                    : null
+                TotalFrames = handoff ? video.TotalFrames : null,
+                DuracaoSegundos = handoff ? video.DurationSeconds : null,
+                TamanhoBytes = handoff ? video.SizeBytes : null
             }
         };
 
