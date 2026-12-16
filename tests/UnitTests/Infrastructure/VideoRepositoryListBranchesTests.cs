@@ -64,6 +64,92 @@ public sealed class VideoRepositoryListBranchesTests
         Assert.Equal(1, page.TotalCount);
     }
 
+    [Fact]
+    public async Task List_PrevCursor_ComPaginaAnteriorExtra()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options);
+
+        var repo = new VideoRepository(db);
+        var userId = Guid.NewGuid();
+        var items = Enumerable.Range(0, 5)
+            .Select(i =>
+            {
+                var video = Video.Criar(userId, $"v{i}.mp4");
+                SetCriadoEm(video, DateTime.UtcNow.AddMinutes(-i));
+                return video;
+            })
+            .ToArray();
+        foreach (var video in items)
+        {
+            await repo.AddAsync(video);
+        }
+
+        await db.SaveChangesAsync();
+
+        var first = await repo.ListByOwnerAsync(userId, 2, null, false, null, Array.Empty<StatusVideo>());
+        Assert.Equal(2, first.Items.Count);
+        Assert.NotNull(first.NextCursor);
+
+        var second = await repo.ListByOwnerAsync(
+            userId, 2, first.NextCursor, false, null, Array.Empty<StatusVideo>());
+        Assert.Equal(2, second.Items.Count);
+        Assert.NotNull(second.PrevCursor);
+
+        var back = await repo.ListByOwnerAsync(
+            userId, 2, second.PrevCursor, false, null, Array.Empty<StatusVideo>());
+        Assert.Equal(2, back.Items.Count);
+        Assert.Equal(first.Items[0].Id, back.Items[0].Id);
+        Assert.NotNull(back.NextCursor);
+    }
+
+    [Fact]
+    public async Task List_Ascending_OrdeneCrescente()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options);
+
+        var repo = new VideoRepository(db);
+        var userId = Guid.NewGuid();
+        var older = Video.Criar(userId, "old.mp4");
+        var newer = Video.Criar(userId, "new.mp4");
+        SetCriadoEm(older, DateTime.UtcNow.AddHours(-1));
+        SetCriadoEm(newer, DateTime.UtcNow);
+        await repo.AddAsync(older);
+        await repo.AddAsync(newer);
+        await db.SaveChangesAsync();
+
+        var page = await repo.ListByOwnerAsync(userId, 10, null, ascending: true, null, Array.Empty<StatusVideo>());
+        Assert.Equal(older.Id, page.Items[0].Id);
+        Assert.Equal(newer.Id, page.Items[1].Id);
+    }
+
+    [Fact]
+    public async Task List_CursorComSortDiferente_Lanca()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options);
+
+        var repo = new VideoRepository(db);
+        var userId = Guid.NewGuid();
+        var video = Video.Criar(userId, "video.mp4");
+        await repo.AddAsync(video);
+        await db.SaveChangesAsync();
+
+        var cursor = ListagemCursor.Encode(video.CriadoEm, video.Id, towardNext: true, ascending: false);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            repo.ListByOwnerAsync(userId, 10, cursor, ascending: true, null, Array.Empty<StatusVideo>()));
+    }
+
+    [Fact]
+    public void AppDbContext_NormalizeNomeFiltro_NaoSuportadoEmCliente()
+    {
+        Assert.Throws<NotSupportedException>(() => AppDbContext.NormalizeNomeFiltro("x"));
+    }
+
     private static void SetCriadoEm(Video video, DateTime value)
     {
         typeof(Video).GetProperty(nameof(Video.CriadoEm))!
