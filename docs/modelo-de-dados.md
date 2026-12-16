@@ -33,13 +33,16 @@ Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calc
 | 2 | `RejeitadoNaTriagem` |
 | 3 | `FalhaAoPersistir` |
 | 4 | `Enfileirado` |
-| 5 | `Processando` |
-| 6 | `CancelamentoSolicitado` |
-| 7 | `Sucesso` |
-| 8 | `Falha` |
-| 9 | `Cancelado` |
+| 5 | `ExtraindoFrames` |
+| 6 | `CriandoZip` |
+| 7 | `CancelamentoSolicitado` |
+| 8 | `Sucesso` |
+| 9 | `Falha` |
+| 10 | `Cancelado` |
 
 `AguardandoUpload`: sessão criada; objeto ainda não confirmado. Finalize (`upload-originais-object-finalize`) → `EmTriagem`.
+
+`ExtraindoFrames` ← evento `iniciado`; `CriandoZip` ← evento `criandoZip` ([catálogo](https://github.com/fiap-x-vcosta/docs/blob/main/eventos/02_processamento-video-atualizado.md)).
 
 ### Chaves de object storage
 
