@@ -8,25 +8,21 @@ public partial class AddNomeNormalizadoFiltro : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AddColumn<string>(
-            name: "NomeNormalizadoFiltro",
-            table: "videos",
-            type: "character varying(255)",
-            maxLength: 255,
-            nullable: false,
-            defaultValue: "");
-
         migrationBuilder.Sql(
             """
-            UPDATE videos
-            SET "NomeNormalizadoFiltro" = regexp_replace(lower(trim(both from "NomeOriginal")), '[^[:alnum:]]', '', 'g');
+            CREATE OR REPLACE FUNCTION normalize_nome_filtro(nome text)
+            RETURNS text
+            LANGUAGE sql
+            IMMUTABLE
+            PARALLEL SAFE
+            AS $$
+              SELECT regexp_replace(lower(trim(both from coalesce(nome, ''))), '[^[:alnum:]]', '', 'g');
+            $$;
             """);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropColumn(
-            name: "NomeNormalizadoFiltro",
-            table: "videos");
+        migrationBuilder.Sql("DROP FUNCTION IF EXISTS normalize_nome_filtro(text);");
     }
 }

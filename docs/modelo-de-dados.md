@@ -11,7 +11,6 @@ Projeção de status do vídeo para listagem/histórico.
 | `Id` | `uuid` | PK |
 | `UserId` | `uuid` | dono; filtro de listagem |
 | `NomeOriginal` | `varchar(255)` | nome informado na sessão de upload; vazio vira `video.bin`; truncado em 255 |
-| `NomeNormalizadoFiltro` | `varchar(255)` | forma canônica para filtro `nome` da listagem (trim/lower/sem espaços/só letra·dígito) |
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
 | `MotivoFalha` | `text` null | rejeição/falha |
 | `TotalFrames` | `int` null | frames da fonte (ffprobe); preenchido ao enfileirar; handoff Pub/Sub |
@@ -22,6 +21,8 @@ Projeção de status do vídeo para listagem/histórico.
 | `CriadoEm` | `timestamptz` | UTC na criação da sessão de upload |
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
+
+Filtro `nome` da listagem: função SQL `normalize_nome_filtro(text)` (bind no parâmetro já normalizado na aplicação); sem coluna denormalizada.
 
 Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`).
 

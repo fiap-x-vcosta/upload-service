@@ -88,11 +88,6 @@ namespace Infrastructure.Database.Migrations
                     b.Property<string>("MotivoFalha")
                         .HasColumnType("text");
 
-                    b.Property<string>("NomeNormalizadoFiltro")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
                     b.Property<string>("NomeOriginal")
                         .IsRequired()
                         .HasMaxLength(255)

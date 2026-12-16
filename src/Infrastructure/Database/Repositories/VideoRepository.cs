@@ -35,7 +35,7 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
 
         if (!string.IsNullOrEmpty(nomeNormalizado))
         {
-            filtered = filtered.Where(v => v.NomeNormalizadoFiltro.Contains(nomeNormalizado));
+            filtered = ApplyNomeFilter(filtered, nomeNormalizado);
         }
 
         var totalCount = await filtered.CountAsync(cancellationToken);
@@ -142,6 +142,25 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
     }
 
     public void Remove(Video video) => db.Videos.Remove(video);
+
+    private IQueryable<Video> ApplyNomeFilter(IQueryable<Video> query, string nomeNormalizado)
+    {
+        if (db.Database.IsNpgsql())
+        {
+            return query.Where(v =>
+                AppDbContext.NormalizeNomeFiltro(v.NomeOriginal).Contains(nomeNormalizado));
+        }
+
+        var matchedIds = query
+            .AsEnumerable()
+            .Where(v =>
+                (NomeParaFiltro.Normalizar(v.NomeOriginal) ?? string.Empty)
+                    .Contains(nomeNormalizado, StringComparison.Ordinal))
+            .Select(v => v.Id)
+            .ToHashSet();
+
+        return query.Where(v => matchedIds.Contains(v.Id));
+    }
 
     private static IQueryable<Video> ApplyCursor(
         IQueryable<Video> query,

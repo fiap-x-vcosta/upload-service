@@ -1,3 +1,4 @@
+using System.Reflection;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +12,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
+    public static string NormalizeNomeFiltro(string nome) =>
+        throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -20,7 +24,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         videos.HasKey(v => v.Id);
         videos.Property(v => v.UserId).IsRequired();
         videos.Property(v => v.NomeOriginal).HasMaxLength(Video.NomeOriginalMaxLength).IsRequired();
-        videos.Property(v => v.NomeNormalizadoFiltro).HasMaxLength(Video.NomeOriginalMaxLength).IsRequired();
         videos.Property(v => v.Status).HasConversion<short>().IsRequired();
         videos.Property(v => v.MotivoFalha);
         videos.Property(v => v.TotalFrames);
@@ -48,5 +51,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         inbox.ToTable("inbox");
         inbox.HasKey(i => i.EventId);
         inbox.Property(i => i.ProcessedAt).IsRequired();
+
+        modelBuilder
+            .HasDbFunction(typeof(AppDbContext).GetMethod(
+                nameof(NormalizeNomeFiltro),
+                BindingFlags.Public | BindingFlags.Static)!)
+            .HasName("normalize_nome_filtro");
     }
 }
