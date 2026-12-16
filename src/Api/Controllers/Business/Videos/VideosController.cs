@@ -7,7 +7,7 @@ using Application.UseCases.Video.Queries.ObterThumb;
 using BuildingBlocks.Http.Auth;
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Listing;
+using Domain.Services;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

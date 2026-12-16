@@ -1,7 +1,7 @@
 using Application.Abstractions.Persistence;
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Listing;
+using Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database.Repositories;

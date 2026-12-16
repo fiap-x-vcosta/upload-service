@@ -1,6 +1,6 @@
-using Domain.Listing;
+using Domain.Services;
 
-namespace UnitTests.Domain;
+namespace UnitTests.Domain.Services;
 
 public sealed class NomeParaFiltroTests
 {

@@ -1,6 +1,5 @@
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Listing;
 using Infrastructure.Database;
 using Infrastructure.Database.Repositories;
 using Microsoft.EntityFrameworkCore;

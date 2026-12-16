@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Domain.Listing;
+namespace Infrastructure.Database;
 
 public static class ListagemCursor
 {

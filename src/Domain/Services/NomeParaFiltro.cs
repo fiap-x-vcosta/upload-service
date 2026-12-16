@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Domain.Listing;
+namespace Domain.Services;
 
 public static class NomeParaFiltro
 {
