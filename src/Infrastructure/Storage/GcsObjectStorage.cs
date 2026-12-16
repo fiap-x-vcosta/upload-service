@@ -59,7 +59,16 @@ public sealed class GcsObjectStorage : IObjectStorage
         CancellationToken cancellationToken = default)
     {
         var ms = new MemoryStream();
-        await _client.DownloadObjectAsync(bucket, objectKey, ms, cancellationToken: cancellationToken);
+        try
+        {
+            await _client.DownloadObjectAsync(bucket, objectKey, ms, cancellationToken: cancellationToken);
+        }
+        catch (Google.GoogleApiException ex) when (
+            ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound || ex.Error?.Code == 404)
+        {
+            throw new FileNotFoundException($"Object not found: {bucket}/{objectKey}", ex);
+        }
+
         ms.Position = 0;
         return ms;
     }

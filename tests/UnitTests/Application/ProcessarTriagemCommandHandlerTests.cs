@@ -57,6 +57,42 @@ public sealed class ProcessarTriagemCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_OpenRead404_RejeitaNaTriagem()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "invalido.mp4");
+        video.MarcarEmTriagem();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+
+        var storage = new Mock<IObjectStorage>();
+        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new FileNotFoundException("Object not found"));
+
+        var outbox = new Mock<IOutboxRepository>();
+        var events = new Mock<IUploadEventFactory>();
+        events.Setup(e => e.TriagemFalha(video, It.IsAny<string>()))
+            .Returns(OutboxMessage.Create(Guid.NewGuid(), "upload-video-atualizado", 1, DateTimeOffset.UtcNow, "{}"));
+
+        var handler = new ProcessarTriagemCommandHandler(
+            videos.Object,
+            storage.Object,
+            Mock.Of<IMediaInspector>(),
+            Mock.Of<IThumbGenerator>(),
+            events.Object,
+            outbox.Object,
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()),
+            NullLogger<ProcessarTriagemCommandHandler>.Instance);
+
+        var ok = await handler.Handle(new ProcessarTriagemCommand(video.Id), CancellationToken.None);
+
+        Assert.True(ok);
+        Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
+        Assert.Equal("Arquivo original não encontrado no storage.", video.MotivoFalha);
+        outbox.Verify(o => o.AddAsync(It.IsAny<OutboxMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Handle_Sucesso_EnfileiraEPublicaOutbox()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
