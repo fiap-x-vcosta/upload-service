@@ -10,7 +10,7 @@ Projeção de status do vídeo para listagem/histórico.
 |--------|------|--------|
 | `Id` | `uuid` | PK |
 | `UserId` | `uuid` | dono; filtro de listagem |
-| `NomeOriginal` | `varchar(255)` | nome do arquivo enviado (`arquivo` do multipart); vazio vira `video.bin`; truncado em 255 |
+| `NomeOriginal` | `varchar(255)` | nome informado na sessão de upload; vazio vira `video.bin`; truncado em 255 |
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
 | `MotivoFalha` | `text` null | rejeição/falha |
 | `TotalFrames` | `int` null | frames da fonte (ffprobe); preenchido ao enfileirar; handoff Pub/Sub |
@@ -18,7 +18,7 @@ Projeção de status do vídeo para listagem/histórico.
 | `Width` | `int` null | largura em pixels; listagem; preenchido ao enfileirar |
 | `Height` | `int` null | altura em pixels; listagem; preenchido ao enfileirar |
 | `SizeBytes` | `bigint` null | tamanho do arquivo original; listagem; preenchido ao enfileirar |
-| `CriadoEm` | `timestamptz` | UTC no aceite do upload |
+| `CriadoEm` | `timestamptz` | UTC na criação da sessão de upload |
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
 
@@ -28,15 +28,18 @@ Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calc
 
 | Valor | Nome |
 |------:|------|
-| 0 | `EmTriagem` |
-| 1 | `RejeitadoNaTriagem` |
-| 2 | `FalhaAoPersistir` |
-| 3 | `Enfileirado` |
-| 4 | `Processando` |
-| 5 | `CancelamentoSolicitado` |
-| 6 | `Sucesso` |
-| 7 | `Falha` |
-| 8 | `Cancelado` |
+| 0 | `AguardandoUpload` |
+| 1 | `EmTriagem` |
+| 2 | `RejeitadoNaTriagem` |
+| 3 | `FalhaAoPersistir` |
+| 4 | `Enfileirado` |
+| 5 | `Processando` |
+| 6 | `CancelamentoSolicitado` |
+| 7 | `Sucesso` |
+| 8 | `Falha` |
+| 9 | `Cancelado` |
+
+`AguardandoUpload`: sessão criada; objeto ainda não confirmado. Finalize (`upload-originais-object-finalize`) → `EmTriagem`.
 
 ### Chaves de object storage
 

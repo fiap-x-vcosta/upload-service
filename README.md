@@ -6,7 +6,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Escopo
 
-- Aceite HTTP W1 (`EmTriagem` + **202**) e worker de triagem (ffprobe + até 5 thumbs)
+- Aceite HTTP de **sessão de upload** (`AguardandoUpload` + **202** + URL assinada de escrita); o cliente faz PUT direto no frio — [ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md)
+- Worker: consome `OBJECT_FINALIZE` → `EmTriagem`; triagem (ffprobe + até 5 thumbs)
 - Buckets próprios: `fiap-x-upload-originais` (frio) e `fiap-x-upload-thumbs` (quente) — [ADR 001](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/001-storage-multi-tier.md)
 - Outbox (`upload-video-atualizado`) / inbox (`processamento-video-atualizado`) — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
 - Persistência em **PostgreSQL** / Cloud SQL
@@ -18,7 +19,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | Método | Path | Auth |
 |--------|------|------|
 | `GET` | `/upload/health` | anônimo |
-| `POST` | `/upload/videos` | JWT |
+| `POST` | `/upload/videos` | JWT — cria sessão (`videoId`, `uploadUrl`, `expiresAt`); **sem** multipart do arquivo |
 | `GET` | `/upload/videos?limit&cursor` | JWT |
 | `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
 | `POST` | `/upload/videos/{id}/cancelamento` | JWT |
@@ -57,7 +58,7 @@ docker compose --env-file .env --profile app up --build
 # health: GET http://localhost:8082/upload/health
 ```
 
-Storage compartilhado via **fake-gcs**; Pub/Sub via emulador oficial (`PUBSUB_EMULATOR_HOST`). Compose usa **ffmpeg real** (`Media:UseStub=false`) — envie um MP4 válido para ver thumbs JPEG. UI: [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) em `:9090` (buckets + tópicos; subscription `debug-upload-video-atualizado` para puxar eventos do outbox).
+Storage compartilhado via **fake-gcs**; Pub/Sub via emulador oficial (`PUBSUB_EMULATOR_HOST`). O fake-gcs não emite `OBJECT_FINALIZE`: no compose orquestrado (`e2e`), um **proxy** na frente do fake-gcs publica no tópico `upload-originais-object-finalize` do emulator após PUT 2xx (mesmo contrato que a notificação GCS na GCP). Compose usa **ffmpeg real** (`Media:UseStub=false`) — envie um MP4 válido para ver thumbs JPEG. UI: [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) em `:9090` (buckets + tópicos; subscription `debug-upload-video-atualizado` para puxar eventos do outbox).
 
 Requestly: collection em `docs/requestly/upload.requestly.json` (`uploadBaseUrl` + Bearer `{{token}}`). Environments compartilhados: [`e2e/docs/requestly/environments/fiap-x.requestly.json`](https://github.com/fiap-x-vcosta/e2e/blob/main/docs/requestly/environments/fiap-x.requestly.json).
 
@@ -82,7 +83,7 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 - Namespace `fiap-x`; Service ClusterIP só na API; Workload Identity KSA→GSA `upload-service@fiap-x-vcosta.iam.gserviceaccount.com`
 - Dois Deployments, **mesma imagem** `upload-service`:
   - `upload-service` — HTTP + migrate (`Hosting__RunWorkers=false`)
-  - `upload-worker` — triagem / outbox / inbox (`Hosting__RunWorkers=true`, sem migrate)
+  - `upload-worker` — finalize do original / triagem / outbox / inbox (`Hosting__RunWorkers=true`, sem migrate)
 - Sidecars: Cloud SQL Auth Proxy (privado) + Datadog agent
 - JWT via JWKS interno: `http://autenticacao-service.fiap-x.svc.cluster.local/autenticacao/.well-known/jwks.json`
 - **Sem** `HTTPRoute` / `HealthCheckPolicy` — API só interna ao cluster (entrada pública = `/bff`)
@@ -92,8 +93,9 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 ## Infra GCP (Terraform)
 
 - Cloud SQL Postgres 16 privada (`db-f1-micro`, ZONAL, backups off); database/usuário `upload`
-- Buckets Standard (ADR 001): `fiap-x-upload-originais` (frio), `fiap-x-upload-thumbs` (quente) + bucket de access logs; IAM `objectUser` na SA `upload-service`
-- Pub/Sub: publisher em `upload-video-atualizado`; subscription `upload-processamento-video-atualizado` + DLQ (ids do catálogo; tópicos sobem com [`infra-events`](https://github.com/fiap-x-vcosta/infra-events))
+- Buckets Standard (ADR 001): `fiap-x-upload-originais` (frio), `fiap-x-upload-thumbs` (quente) + bucket de access logs; IAM `objectUser` na SA `upload-service`; CORS no frio para a origem do `web`
+- Pub/Sub (catálogo): publisher em `upload-video-atualizado`; subscription `upload-processamento-video-atualizado` + DLQ (tópicos em [`infra-events`](https://github.com/fiap-x-vcosta/infra-events))
+- Pub/Sub (plataforma): tópico `upload-originais-object-finalize` + subscription do worker (+ DLQ) **neste** Terraform; `google_storage_notification` `OBJECT_FINALIZE` no bucket frio → esse tópico (fora do catálogo; [ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md))
 - Secret Manager `upload-service-app-config` (JSON): `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
 - Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
 - Deploy GKE + smoke canônico: orquestração e2e
