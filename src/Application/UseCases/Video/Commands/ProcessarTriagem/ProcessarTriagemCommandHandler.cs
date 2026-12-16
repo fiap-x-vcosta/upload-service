@@ -40,13 +40,24 @@ public sealed class ProcessarTriagemCommandHandler(
         var tempPath = Path.Combine(Path.GetTempPath(), $"upload-triagem-{video.Id:N}");
         try
         {
-            await using (var remote = await storage.OpenReadAsync(
-                               options.OriginaisBucket,
-                               video.ObjectKeyOriginal,
-                               cancellationToken))
-            await using (var local = File.Create(tempPath))
+            try
             {
-                await remote.CopyToAsync(local, cancellationToken);
+                await using (var remote = await storage.OpenReadAsync(
+                                   options.OriginaisBucket,
+                                   video.ObjectKeyOriginal,
+                                   cancellationToken))
+                await using (var local = File.Create(tempPath))
+                {
+                    await remote.CopyToAsync(local, cancellationToken);
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                await RejectAsync(
+                    video,
+                    "Arquivo original não encontrado no storage.",
+                    cancellationToken);
+                return true;
             }
 
             var fileInfo = new FileInfo(tempPath);
