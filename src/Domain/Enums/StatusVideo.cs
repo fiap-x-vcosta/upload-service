@@ -2,13 +2,14 @@ namespace Domain.Enums;
 
 public enum StatusVideo
 {
-    EmTriagem = 0,
-    RejeitadoNaTriagem = 1,
-    FalhaAoPersistir = 2,
-    Enfileirado = 3,
-    Processando = 4,
-    CancelamentoSolicitado = 5,
-    Sucesso = 6,
-    Falha = 7,
-    Cancelado = 8
+    AguardandoUpload = 0,
+    EmTriagem = 1,
+    RejeitadoNaTriagem = 2,
+    FalhaAoPersistir = 3,
+    Enfileirado = 4,
+    Processando = 5,
+    CancelamentoSolicitado = 6,
+    Sucesso = 7,
+    Falha = 8,
+    Cancelado = 9
 }

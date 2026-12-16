@@ -75,6 +75,21 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
         return video;
     }
 
+    public async Task<IReadOnlyList<Video>> ListExpiredAguardandoUploadAsync(
+        DateTime cutoffUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var take = limit < 1 ? 50 : limit;
+        return await db.Videos
+            .Where(v => v.Status == StatusVideo.AguardandoUpload && v.CriadoEm < cutoffUtc)
+            .OrderBy(v => v.CriadoEm)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    public void Remove(Video video) => db.Videos.Remove(video);
+
     private static string Encode(DateTime criadoEm, Guid id)
     {
         var payload = $"{criadoEm.Ticks:D}|{id:N}";

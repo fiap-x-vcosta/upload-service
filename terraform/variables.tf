@@ -39,3 +39,9 @@ variable "pubsub_max_delivery_attempts" {
   description = "Tentativas antes da DLQ (mínimo GCP = 5)."
   default     = 5
 }
+
+variable "web_cors_origins" {
+  type        = list(string)
+  description = "Origens CORS permitidas no bucket frio de originais (PUT da URL assinada)."
+  default     = ["https://www.vcosta-fiap.online", "https://vcosta-fiap.online"]
+}

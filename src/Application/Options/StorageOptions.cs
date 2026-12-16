@@ -10,9 +10,18 @@ public sealed class StorageOptions
 
     public int SignedReadUrlDays { get; set; } = 7;
 
+    public int SignedWriteUrlMinutes { get; set; } = 15;
+
+    public int AguardandoUploadTtlMinutes { get; set; } = 30;
+
     public long MaxUploadBytes { get; set; } = 1L * 1024 * 1024 * 1024;
 
     public double MaxDurationSeconds { get; set; } = 20 * 60;
 
     public string? EmulatorHost { get; set; }
+
+    /// <summary>
+    /// Base pública das URLs assinadas no emulador (browser/host). Se vazio, usa EmulatorHost.
+    /// </summary>
+    public string? SignedUrlPublicBase { get; set; }
 }

@@ -123,6 +123,7 @@ services:
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
       Storage__UseInMemory: "false"
       Storage__EmulatorHost: http://fake-gcs:4443
+      Storage__SignedUrlPublicBase: ${GCS_SIGNED_URL_PUBLIC_BASE:-http://localhost:4444}
       Storage__OriginaisBucket: fiap-x-upload-originais
       Storage__ThumbsBucket: fiap-x-upload-thumbs
       Media__UseStub: "false"
@@ -131,6 +132,7 @@ services:
       PUBSUB_EMULATOR_HOST: pubsub:8085
       Hosting__RunWorkers: "false"
       Hosting__MigrateOnStartup: "true"
+      Hosting__FinalizeSubscriptionId: upload-originais-object-finalize
       STORAGE_EMULATOR_HOST: fake-gcs:4443
       DD_SERVICE: upload-service
       DD_ENV: local

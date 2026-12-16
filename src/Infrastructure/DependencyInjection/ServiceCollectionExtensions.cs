@@ -101,6 +101,9 @@ public static class ServiceCollectionExtensions
                 var subscriptionId = configuration["Hosting:ProcessamentoSubscriptionId"]
                     ?? "upload-processamento-video-atualizado";
                 memory.BindSubscription(TopicIds.ProcessamentoVideoAtualizado, subscriptionId);
+                var finalizeSubscriptionId = configuration["Hosting:FinalizeSubscriptionId"]
+                    ?? "upload-originais-object-finalize";
+                memory.BindSubscription("upload-originais-object-finalize", finalizeSubscriptionId);
                 return memory;
             });
         }
@@ -110,6 +113,8 @@ public static class ServiceCollectionExtensions
         {
             services.AddHostedService<TriagemWorkerHostedService>();
             services.AddHostedService<OutboxRelayHostedService>();
+            services.AddHostedService<ObjectFinalizeWorkerHostedService>();
+            services.AddHostedService<LimpezaAguardandoUploadWorkerHostedService>();
             var subscriptionId = configuration["Hosting:ProcessamentoSubscriptionId"]
                 ?? "upload-processamento-video-atualizado";
             services.AddEventSubscriptionWorker<ProcessamentoVideoAtualizadoData, ProcessamentoVideoAtualizadoConsumer>(

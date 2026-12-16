@@ -39,6 +39,13 @@ resource "google_storage_bucket" "originais" {
     log_bucket = google_storage_bucket.access_logs.name
   }
 
+  cors {
+    origin          = var.web_cors_origins
+    method          = ["PUT", "OPTIONS", "HEAD"]
+    response_header = ["Content-Type", "Content-Length", "x-goog-content-length-range"]
+    max_age_seconds = 3600
+  }
+
   labels = {
     service = "upload-service"
     tier    = "frio"

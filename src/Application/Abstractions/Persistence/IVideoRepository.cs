@@ -15,4 +15,11 @@ public interface IVideoRepository
         CancellationToken cancellationToken = default);
 
     Task<Video?> ClaimNextEmTriagemAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Video>> ListExpiredAguardandoUploadAsync(
+        DateTime cutoffUtc,
+        int limit,
+        CancellationToken cancellationToken = default);
+
+    void Remove(Video video);
 }

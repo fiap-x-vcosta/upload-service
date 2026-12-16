@@ -25,4 +25,8 @@ public static class ObservabilityEventNames
     public const string WorkerTriagemFalhou = "upload.worker.triagem_falhou";
 
     public const string WorkerOutboxFalhou = "upload.worker.outbox_falhou";
+
+    public const string WorkerFinalizeFalhou = "upload.worker.finalize_falhou";
+
+    public const string SessaoUploadExpirada = "upload.sessao.expirada";
 }

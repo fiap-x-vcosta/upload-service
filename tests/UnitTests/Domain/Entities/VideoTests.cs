@@ -7,7 +7,7 @@ namespace UnitTests.Domain.Entities;
 public sealed class VideoTests
 {
     [Fact]
-    public void Criar_ComUserIdValido_InicializaEmTriagem()
+    public void Criar_ComUserIdValido_InicializaAguardandoUpload()
     {
         var userId = Guid.NewGuid();
 
@@ -15,10 +15,20 @@ public sealed class VideoTests
 
         Assert.NotEqual(Guid.Empty, video.Id);
         Assert.Equal(userId, video.UserId);
-        Assert.Equal(StatusVideo.EmTriagem, video.Status);
+        Assert.Equal(StatusVideo.AguardandoUpload, video.Status);
         Assert.Null(video.MotivoFalha);
         Assert.Equal($"{userId}/{video.Id}/original", video.ObjectKeyOriginal);
         Assert.True(video.CriadoEm <= DateTime.UtcNow);
+    }
+
+    [Fact]
+    public void MarcarEmTriagem_APartirDeAguardandoUpload()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+
+        video.MarcarEmTriagem();
+
+        Assert.Equal(StatusVideo.EmTriagem, video.Status);
     }
 
     [Fact]
@@ -69,6 +79,7 @@ public sealed class VideoTests
     public void FluxoTriagemSucesso_MarcaEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
 
         Assert.Equal(StatusVideo.Enfileirado, video.Status);
@@ -83,6 +94,7 @@ public sealed class VideoTests
     public void RejeitarNaTriagem_DefineMotivo()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.RejeitarNaTriagem("muito longo");
 
         Assert.Equal(StatusVideo.RejeitadoNaTriagem, video.Status);
@@ -93,6 +105,7 @@ public sealed class VideoTests
     public void SolicitarCancelamento_SoEmEstadosPermitidos()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.SolicitarCancelamento();
 
@@ -110,6 +123,7 @@ public sealed class VideoTests
     public void MarcarProcessando_APartirDeEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarProcessando();
         Assert.Equal(StatusVideo.Processando, video.Status);
@@ -119,17 +133,20 @@ public sealed class VideoTests
     public void MarcarSucesso_E_Falha_E_Cancelado()
     {
         var ok = Video.Criar(Guid.NewGuid(), "video.mp4");
+        ok.MarcarEmTriagem();
         ok.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         ok.MarcarProcessando();
         ok.MarcarSucesso();
         Assert.Equal(StatusVideo.Sucesso, ok.Status);
 
         var falha = Video.Criar(Guid.NewGuid(), "video.mp4");
+        falha.MarcarEmTriagem();
         falha.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         falha.MarcarFalha("boom");
         Assert.Equal(StatusVideo.Falha, falha.Status);
 
         var cancel = Video.Criar(Guid.NewGuid(), "video.mp4");
+        cancel.MarcarEmTriagem();
         cancel.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         cancel.MarcarCancelado();
         Assert.Equal(StatusVideo.Cancelado, cancel.Status);

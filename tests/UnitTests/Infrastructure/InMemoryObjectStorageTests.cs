@@ -20,6 +20,11 @@ public sealed class InMemoryObjectStorageTests
         var url = await storage.CreateSignedReadUrlAsync("b", "k", TimeSpan.FromDays(7));
         Assert.Contains("memory://b/k", url, StringComparison.Ordinal);
 
+        var writeUrl = await storage.CreateSignedWriteUrlAsync(
+            "b", "k", "video/mp4", 1024, TimeSpan.FromMinutes(15));
+        Assert.Contains("memory://b/k", writeUrl, StringComparison.Ordinal);
+        Assert.Contains("write=1", writeUrl, StringComparison.Ordinal);
+
         await storage.DeleteAsync("b", "k");
         Assert.False(await storage.ExistsAsync("b", "k"));
     }

@@ -16,6 +16,7 @@ public sealed class AplicarProcessamentoExtraTests
     public async Task Handle_Cancelado_RemoveMidia()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
@@ -44,6 +45,7 @@ public sealed class AplicarProcessamentoExtraTests
     public async Task Handle_SucessoJaAplicado_IgnoraDuplicadoERegistraInbox(string status)
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarProcessando();
         video.MarcarSucesso();
@@ -80,6 +82,7 @@ public sealed class AplicarProcessamentoExtraTests
     public async Task Handle_TerminalJaAplicado_IgnoraDuplicado(string status)
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         if (status == "falha")
         {

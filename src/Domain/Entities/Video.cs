@@ -49,7 +49,7 @@ public sealed class Video
             Id = Guid.NewGuid(),
             UserId = userId,
             NomeOriginal = NormalizarNomeOriginal(nomeOriginal),
-            Status = StatusVideo.EmTriagem,
+            Status = StatusVideo.AguardandoUpload,
             MotivoFalha = null,
             TotalFrames = null,
             DurationSeconds = null,
@@ -61,6 +61,18 @@ public sealed class Video
     }
 
     public string ThumbObjectKey(int index) => ThumbTags.ObjectKey(UserId, Id, index);
+
+    public void MarcarEmTriagem()
+    {
+        if (Status is StatusVideo.EmTriagem)
+        {
+            return;
+        }
+
+        EnsureStatus(StatusVideo.AguardandoUpload);
+        Status = StatusVideo.EmTriagem;
+        MotivoFalha = null;
+    }
 
     public void RejeitarNaTriagem(string motivo)
     {

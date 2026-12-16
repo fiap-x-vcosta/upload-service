@@ -11,6 +11,7 @@ public sealed class UploadEventFactoryTests
     public void TriagemEPersistencia_SerializamEnvelope()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(1000, 10, 1280, 720, 1024);
         var factory = new UploadEventFactory();
 

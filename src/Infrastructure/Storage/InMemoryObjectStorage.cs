@@ -55,5 +55,15 @@ public sealed class InMemoryObjectStorage : IObjectStorage
         CancellationToken cancellationToken = default) =>
         Task.FromResult($"memory://{bucket}/{objectKey}?ttl={ttl.TotalSeconds}");
 
+    public Task<string> CreateSignedWriteUrlAsync(
+        string bucket,
+        string objectKey,
+        string contentType,
+        long maxBytes,
+        TimeSpan ttl,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(
+            $"memory://{bucket}/{objectKey}?write=1&contentType={Uri.EscapeDataString(contentType)}&maxBytes={maxBytes}&ttl={ttl.TotalSeconds}");
+
     private static string Key(string bucket, string objectKey) => $"{bucket}/{objectKey}";
 }

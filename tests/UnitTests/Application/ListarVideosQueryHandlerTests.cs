@@ -12,6 +12,7 @@ public sealed class ListarVideosQueryHandlerTests
     public async Task Handle_Enfileirado_RetornaUrlsDasThumbs()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
@@ -36,6 +37,7 @@ public sealed class ListarVideosQueryHandlerTests
     public async Task Handle_EmTriagem_ThumbsVazio()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.ListByOwnerAsync(video.UserId, 20, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<Video> { video }, null));
