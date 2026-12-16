@@ -83,9 +83,10 @@ services:
             -d "{\"topic\":\"projects/$${PROJECT}/topics/$$2\"}" || true)"
           case "$$code" in 200|409) ;; *) echo "failed sub $$1: HTTP $$code" >&2; exit 1 ;; esac
         }
-        for topic in upload-video-atualizado processamento-video-atualizado cancelamento-solicitado; do
+        for topic in upload-video-atualizado processamento-video-atualizado cancelamento-solicitado upload-originais-object-finalize; do
           create_topic "$$topic"
         done
+        create_subscription "upload-originais-object-finalize" "upload-originais-object-finalize"
         create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "debug-upload-video-atualizado" "upload-video-atualizado"
         echo "Pub/Sub emulator topics and subscriptions ready."
