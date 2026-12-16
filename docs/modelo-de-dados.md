@@ -34,11 +34,11 @@ Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calc
 | 3 | `FalhaAoPersistir` |
 | 4 | `Enfileirado` |
 | 5 | `ExtraindoFrames` |
-| 6 | `CancelamentoSolicitado` |
-| 7 | `Sucesso` |
-| 8 | `Falha` |
-| 9 | `Cancelado` |
-| 10 | `CriandoZip` |
+| 6 | `CriandoZip` |
+| 7 | `CancelamentoSolicitado` |
+| 8 | `Sucesso` |
+| 9 | `Falha` |
+| 10 | `Cancelado` |
 
 `AguardandoUpload`: sessão criada; objeto ainda não confirmado. Finalize (`upload-originais-object-finalize`) → `EmTriagem`.
 
