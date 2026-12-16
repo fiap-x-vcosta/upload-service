@@ -1,7 +1,7 @@
-using System.Text;
 using Application.Abstractions.Persistence;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Listing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database.Repositories;
@@ -17,37 +17,90 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
     public Task<Video?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Videos.FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
-    public async Task<(IReadOnlyList<Video> Items, string? NextCursor)> ListByOwnerAsync(
+    public async Task<VideoListPageResult> ListByOwnerAsync(
         Guid userId,
         int limit,
         string? cursor,
+        bool ascending,
+        string? nomeNormalizado,
+        IReadOnlyList<StatusVideo> statuses,
         CancellationToken cancellationToken = default)
     {
-        var query = db.Videos.AsNoTracking().Where(v => v.UserId == userId);
+        var filtered = db.Videos.AsNoTracking().Where(v => v.UserId == userId);
 
-        if (!string.IsNullOrWhiteSpace(cursor) && TryDecode(cursor, out var criadoEm, out var id))
+        if (statuses.Count > 0)
         {
-            query = query.Where(v =>
-                v.CriadoEm < criadoEm
-                || (v.CriadoEm == criadoEm && v.Id.CompareTo(id) < 0));
+            filtered = filtered.Where(v => statuses.Contains(v.Status));
+        }
+
+        if (!string.IsNullOrEmpty(nomeNormalizado))
+        {
+            filtered = filtered.Where(v => v.NomeNormalizadoFiltro.Contains(nomeNormalizado));
+        }
+
+        var totalCount = await filtered.CountAsync(cancellationToken);
+
+        var query = filtered;
+        var fetchTowardNext = true;
+        if (!string.IsNullOrWhiteSpace(cursor))
+        {
+            if (!ListagemCursor.TryDecode(cursor, out var criadoEm, out var id, out fetchTowardNext, out var cursorAscending)
+                || cursorAscending != ascending)
+            {
+                throw new ArgumentException("Cursor inválido.", nameof(cursor));
+            }
+
+            query = ApplyCursor(query, criadoEm, id, fetchTowardNext, ascending);
         }
 
         var take = limit + 1;
-        var rows = await query
-            .OrderByDescending(v => v.CriadoEm)
-            .ThenByDescending(v => v.Id)
-            .Take(take)
-            .ToListAsync(cancellationToken);
-
-        string? next = null;
-        if (rows.Count > limit)
+        List<Video> rows;
+        if (fetchTowardNext)
         {
-            rows = rows.Take(limit).ToList();
-            var last = rows[^1];
-            next = Encode(last.CriadoEm, last.Id);
+            rows = await Order(query, ascending).Take(take).ToListAsync(cancellationToken);
+        }
+        else
+        {
+            rows = await Order(query, !ascending).Take(take).ToListAsync(cancellationToken);
+            rows.Reverse();
         }
 
-        return (rows, next);
+        var hasExtra = rows.Count > limit;
+        if (hasExtra)
+        {
+            if (fetchTowardNext)
+            {
+                rows = rows.Take(limit).ToList();
+            }
+            else
+            {
+                rows = rows.Skip(rows.Count - limit).ToList();
+            }
+        }
+
+        string? nextCursor = null;
+        string? prevCursor = null;
+        if (rows.Count > 0)
+        {
+            var first = rows[0];
+            var last = rows[^1];
+            var hasNext = fetchTowardNext ? hasExtra : true;
+            var hasPrev = fetchTowardNext
+                ? !string.IsNullOrWhiteSpace(cursor)
+                : hasExtra;
+
+            if (hasNext)
+            {
+                nextCursor = ListagemCursor.Encode(last.CriadoEm, last.Id, towardNext: true, ascending);
+            }
+
+            if (hasPrev)
+            {
+                prevCursor = ListagemCursor.Encode(first.CriadoEm, first.Id, towardNext: false, ascending);
+            }
+        }
+
+        return new VideoListPageResult(rows, nextCursor, prevCursor, totalCount);
     }
 
     public async Task<Video?> ClaimNextEmTriagemAsync(CancellationToken cancellationToken = default)
@@ -90,42 +143,27 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
 
     public void Remove(Video video) => db.Videos.Remove(video);
 
-    private static string Encode(DateTime criadoEm, Guid id)
+    private static IQueryable<Video> ApplyCursor(
+        IQueryable<Video> query,
+        DateTime criadoEm,
+        Guid id,
+        bool towardNext,
+        bool ascending)
     {
-        var payload = $"{criadoEm.Ticks:D}|{id:N}";
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(payload))
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        if (towardNext == ascending)
+        {
+            return query.Where(v =>
+                v.CriadoEm > criadoEm
+                || (v.CriadoEm == criadoEm && v.Id.CompareTo(id) > 0));
+        }
+
+        return query.Where(v =>
+            v.CriadoEm < criadoEm
+            || (v.CriadoEm == criadoEm && v.Id.CompareTo(id) < 0));
     }
 
-    private static bool TryDecode(string cursor, out DateTime criadoEm, out Guid id)
-    {
-        criadoEm = default;
-        id = default;
-        try
-        {
-            var padded = cursor.Replace('-', '+').Replace('_', '/');
-            switch (padded.Length % 4)
-            {
-                case 2: padded += "=="; break;
-                case 3: padded += "="; break;
-            }
-
-            var raw = Encoding.UTF8.GetString(Convert.FromBase64String(padded));
-            var parts = raw.Split('|');
-            if (parts.Length != 2)
-            {
-                return false;
-            }
-
-            criadoEm = new DateTime(long.Parse(parts[0]), DateTimeKind.Utc);
-            id = Guid.Parse(parts[1]);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    private static IOrderedQueryable<Video> Order(IQueryable<Video> query, bool ascending) =>
+        ascending
+            ? query.OrderBy(v => v.CriadoEm).ThenBy(v => v.Id)
+            : query.OrderByDescending(v => v.CriadoEm).ThenByDescending(v => v.Id);
 }

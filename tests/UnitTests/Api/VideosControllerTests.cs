@@ -112,9 +112,9 @@ public sealed class VideosControllerTests
     public async Task List_Ok()
     {
         _mediator.Setup(m => m.Send(It.IsAny<ListarVideosQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ListarVideosResult([], null));
+            .ReturnsAsync(new ListarVideosResult([], null, null, 0, 0, 10));
 
-        var result = await _controller.List(10, null, CancellationToken.None);
+        var result = await _controller.List(10, null, null, null, null, CancellationToken.None);
         Assert.IsType<OkObjectResult>(result);
     }
 

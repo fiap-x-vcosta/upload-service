@@ -25,7 +25,11 @@ public sealed class VideoListPresenterTests
                     2048,
                     [$"/upload/videos/{videoId}/thumbs/0"])
             ],
-            "cursor"));
+            "cursor-next",
+            "cursor-prev",
+            40,
+            2,
+            20));
 
         Assert.Single(result.Items);
         var item = result.Items[0];
@@ -38,7 +42,11 @@ public sealed class VideoListPresenterTests
         Assert.Equal(1080, item.Height);
         Assert.Equal(2048, item.SizeBytes);
         Assert.True(item.CriadoEm <= DateTime.UtcNow);
-        Assert.Equal("cursor", result.NextCursor);
+        Assert.Equal("cursor-next", result.NextCursor);
+        Assert.Equal("cursor-prev", result.PrevCursor);
+        Assert.Equal(40, result.TotalCount);
+        Assert.Equal(2, result.TotalPages);
+        Assert.Equal(20, result.Limit);
         Assert.Equal($"/upload/videos/{videoId}/thumbs/0", item.Thumbs[0]);
     }
 }

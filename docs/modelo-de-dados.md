@@ -11,6 +11,7 @@ Projeção de status do vídeo para listagem/histórico.
 | `Id` | `uuid` | PK |
 | `UserId` | `uuid` | dono; filtro de listagem |
 | `NomeOriginal` | `varchar(255)` | nome informado na sessão de upload; vazio vira `video.bin`; truncado em 255 |
+| `NomeNormalizadoFiltro` | `varchar(255)` | forma canônica para filtro `nome` da listagem (trim/lower/sem espaços/só letra·dígito) |
 | `Status` | `smallint` | enum numérico `StatusVideo` (JSON string na API) |
 | `MotivoFalha` | `text` null | rejeição/falha |
 | `TotalFrames` | `int` null | frames da fonte (ffprobe); preenchido ao enfileirar; handoff Pub/Sub |

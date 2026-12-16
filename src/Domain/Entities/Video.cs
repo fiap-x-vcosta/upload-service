@@ -1,5 +1,6 @@
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Listing;
 
 namespace Domain.Entities;
 
@@ -10,6 +11,8 @@ public sealed class Video
     public Guid UserId { get; private set; }
 
     public string NomeOriginal { get; private set; } = string.Empty;
+
+    public string NomeNormalizadoFiltro { get; private set; } = string.Empty;
 
     public StatusVideo Status { get; private set; }
 
@@ -44,11 +47,13 @@ public sealed class Video
             throw new ArgumentException("UserId inválido.", nameof(userId));
         }
 
+        var nome = NormalizarNomeOriginal(nomeOriginal);
         return new Video
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            NomeOriginal = NormalizarNomeOriginal(nomeOriginal),
+            NomeOriginal = nome,
+            NomeNormalizadoFiltro = NomeParaFiltro.Normalizar(nome) ?? string.Empty,
             Status = StatusVideo.AguardandoUpload,
             MotivoFalha = null,
             TotalFrames = null,

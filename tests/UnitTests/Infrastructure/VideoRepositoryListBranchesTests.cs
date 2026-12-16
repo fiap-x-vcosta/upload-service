@@ -1,5 +1,6 @@
-using System.Reflection;
 using Domain.Entities;
+using Domain.Enums;
+using Domain.Listing;
 using Infrastructure.Database;
 using Infrastructure.Database.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,13 +26,43 @@ public sealed class VideoRepositoryListBranchesTests
         await repo.AddAsync(newer);
         await db.SaveChangesAsync();
 
-        var encode = typeof(VideoRepository).GetMethod("Encode", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var cursor = (string)encode.Invoke(null, [newer.CriadoEm, newer.Id])!;
+        var cursor = ListagemCursor.Encode(newer.CriadoEm, newer.Id, towardNext: true, ascending: false);
 
-        var (items, next) = await repo.ListByOwnerAsync(userId, 10, cursor);
-        Assert.Single(items);
-        Assert.Equal(older.Id, items[0].Id);
-        Assert.Null(next);
+        var page = await repo.ListByOwnerAsync(userId, 10, cursor, false, null, Array.Empty<StatusVideo>());
+        Assert.Single(page.Items);
+        Assert.Equal(older.Id, page.Items[0].Id);
+        Assert.Null(page.NextCursor);
+        Assert.NotNull(page.PrevCursor);
+    }
+
+    [Fact]
+    public async Task List_FiltroNomeEStatus_Aplica()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options);
+
+        var repo = new VideoRepository(db);
+        var userId = Guid.NewGuid();
+        var match = Video.Criar(userId, "Meu Vídeo Final.mp4");
+        match.MarcarEmTriagem();
+        match.MarcarEnfileirado(30, 1, 1, 1, 1);
+        var other = Video.Criar(userId, "outro.mov");
+        await repo.AddAsync(match);
+        await repo.AddAsync(other);
+        await db.SaveChangesAsync();
+
+        var page = await repo.ListByOwnerAsync(
+            userId,
+            10,
+            null,
+            false,
+            "meuvídeofinal",
+            [StatusVideo.Enfileirado]);
+
+        Assert.Single(page.Items);
+        Assert.Equal(match.Id, page.Items[0].Id);
+        Assert.Equal(1, page.TotalCount);
     }
 
     private static void SetCriadoEm(Video video, DateTime value)
@@ -41,4 +72,3 @@ public sealed class VideoRepositoryListBranchesTests
             .Invoke(video, [value]);
     }
 }
-

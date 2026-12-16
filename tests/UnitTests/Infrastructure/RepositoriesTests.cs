@@ -35,13 +35,17 @@ public sealed class RepositoriesTests
         var loaded = await repo.GetByIdAsync(a.Id);
         Assert.NotNull(loaded);
 
-        var (page1, cursor) = await repo.ListByOwnerAsync(userId, 1, null);
-        Assert.Single(page1);
-        Assert.NotNull(cursor);
+        var page1 = await repo.ListByOwnerAsync(userId, 1, null, false, null, Array.Empty<StatusVideo>());
+        Assert.Single(page1.Items);
+        Assert.NotNull(page1.NextCursor);
+        Assert.Null(page1.PrevCursor);
+        Assert.Equal(2, page1.TotalCount);
 
-        var (page2, next) = await repo.ListByOwnerAsync(userId, 1, cursor);
-        Assert.Single(page2);
-        Assert.Null(next);
+        var page2 = await repo.ListByOwnerAsync(
+            userId, 1, page1.NextCursor, false, null, Array.Empty<StatusVideo>());
+        Assert.Single(page2.Items);
+        Assert.Null(page2.NextCursor);
+        Assert.NotNull(page2.PrevCursor);
     }
 
     [Fact]

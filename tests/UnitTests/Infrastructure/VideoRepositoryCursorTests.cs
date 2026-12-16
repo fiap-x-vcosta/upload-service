@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Database;
 using Infrastructure.Database.Repositories;
 using Infrastructure.Media;
@@ -9,7 +10,7 @@ namespace UnitTests.Infrastructure;
 public sealed class VideoRepositoryCursorTests
 {
     [Fact]
-    public async Task List_ComCursorInvalido_IgnoraFiltro()
+    public async Task List_ComCursorInvalido_LancaArgumentException()
     {
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -19,9 +20,8 @@ public sealed class VideoRepositoryCursorTests
         await repo.AddAsync(Video.Criar(userId, "video.mp4"));
         await db.SaveChangesAsync();
 
-        var (items, next) = await repo.ListByOwnerAsync(userId, 10, "%%%");
-        Assert.Single(items);
-        Assert.Null(next);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            repo.ListByOwnerAsync(userId, 10, "%%%", false, null, Array.Empty<StatusVideo>()));
     }
 
     [Fact]

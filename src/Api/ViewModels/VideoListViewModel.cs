@@ -5,6 +5,14 @@ public sealed record VideoListViewModel
     public required IReadOnlyList<VideoListItemViewModel> Items { get; init; }
 
     public string? NextCursor { get; init; }
+
+    public string? PrevCursor { get; init; }
+
+    public int TotalCount { get; init; }
+
+    public int TotalPages { get; init; }
+
+    public int Limit { get; init; }
 }
 
 public sealed record VideoListItemViewModel
