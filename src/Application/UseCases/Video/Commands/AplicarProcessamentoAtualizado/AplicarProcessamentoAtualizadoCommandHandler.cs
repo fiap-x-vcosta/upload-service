@@ -46,7 +46,10 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
         switch (status)
         {
             case "iniciado":
-                video.MarcarProcessando();
+                video.MarcarExtraindoFrames();
+                break;
+            case "criandozip":
+                video.MarcarCriandoZip();
                 break;
             case "sucesso":
                 video.MarcarSucesso();
@@ -109,7 +112,12 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandler(
     private static bool StatusJaAplicado(StatusVideo atual, string status) =>
         status switch
         {
-            "iniciado" => atual is StatusVideo.Processando
+            "iniciado" => atual is StatusVideo.ExtraindoFrames
+                or StatusVideo.CriandoZip
+                or StatusVideo.Sucesso
+                or StatusVideo.Falha
+                or StatusVideo.Cancelado,
+            "criandozip" => atual is StatusVideo.CriandoZip
                 or StatusVideo.Sucesso
                 or StatusVideo.Falha
                 or StatusVideo.Cancelado,

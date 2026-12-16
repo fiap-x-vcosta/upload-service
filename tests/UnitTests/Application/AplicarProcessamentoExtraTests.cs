@@ -42,12 +42,13 @@ public sealed class AplicarProcessamentoExtraTests
     [Theory]
     [InlineData("sucesso")]
     [InlineData("iniciado")]
+    [InlineData("criandoZip")]
     public async Task Handle_SucessoJaAplicado_IgnoraDuplicadoERegistraInbox(string status)
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
-        video.MarcarProcessando();
+        video.MarcarExtraindoFrames();
         video.MarcarSucesso();
         var eventId = Guid.NewGuid();
         var videos = new Mock<IVideoRepository>();

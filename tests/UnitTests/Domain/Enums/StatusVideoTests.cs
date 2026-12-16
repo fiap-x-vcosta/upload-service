@@ -10,11 +10,12 @@ public sealed class StatusVideoTests
     [InlineData(StatusVideo.RejeitadoNaTriagem, 2)]
     [InlineData(StatusVideo.FalhaAoPersistir, 3)]
     [InlineData(StatusVideo.Enfileirado, 4)]
-    [InlineData(StatusVideo.Processando, 5)]
-    [InlineData(StatusVideo.CancelamentoSolicitado, 6)]
-    [InlineData(StatusVideo.Sucesso, 7)]
-    [InlineData(StatusVideo.Falha, 8)]
-    [InlineData(StatusVideo.Cancelado, 9)]
+    [InlineData(StatusVideo.ExtraindoFrames, 5)]
+    [InlineData(StatusVideo.CriandoZip, 6)]
+    [InlineData(StatusVideo.CancelamentoSolicitado, 7)]
+    [InlineData(StatusVideo.Sucesso, 8)]
+    [InlineData(StatusVideo.Falha, 9)]
+    [InlineData(StatusVideo.Cancelado, 10)]
     public void ValoresNumericos_AlinhamComPersistencia(StatusVideo status, int esperado)
     {
         Assert.Equal(esperado, (int)status);

@@ -13,7 +13,7 @@ namespace UnitTests.Application;
 public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
 {
     [Fact]
-    public async Task Handle_Iniciado_MarcaProcessando()
+    public async Task Handle_Iniciado_MarcaExtraindoFrames()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
@@ -35,7 +35,34 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
             new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "iniciado", null),
             CancellationToken.None);
 
-        Assert.Equal(StatusVideo.Processando, video.Status);
+        Assert.Equal(StatusVideo.ExtraindoFrames, video.Status);
+    }
+
+    [Fact]
+    public async Task Handle_CriandoZip_MarcaCriandoZip()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
+        video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
+        video.MarcarExtraindoFrames();
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
+        var inbox = new Mock<IInboxRepository>();
+        inbox.Setup(i => i.ExistsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var handler = new AplicarProcessamentoAtualizadoCommandHandler(
+            videos.Object,
+            inbox.Object,
+            Mock.Of<IObjectStorage>(),
+            Mock.Of<IUnitOfWork>(),
+            Options.Create(new StorageOptions()),
+            NullLogger<AplicarProcessamentoAtualizadoCommandHandler>.Instance);
+
+        await handler.Handle(
+            new AplicarProcessamentoAtualizadoCommand(Guid.NewGuid(), video.Id, video.UserId, "criandoZip", null),
+            CancellationToken.None);
+
+        Assert.Equal(StatusVideo.CriandoZip, video.Status);
     }
 
     [Fact]
@@ -66,7 +93,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
-        video.MarcarProcessando();
+        video.MarcarExtraindoFrames();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var inbox = new Mock<IInboxRepository>();
@@ -128,7 +155,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
-        video.MarcarProcessando();
+        video.MarcarExtraindoFrames();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var inbox = new Mock<IInboxRepository>();

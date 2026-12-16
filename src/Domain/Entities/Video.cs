@@ -112,7 +112,7 @@ public sealed class Video
         MotivoFalha = null;
     }
 
-    public void MarcarProcessando()
+    public void MarcarExtraindoFrames()
     {
         if (Status is StatusVideo.CancelamentoSolicitado)
         {
@@ -120,12 +120,30 @@ public sealed class Video
         }
 
         EnsureStatus(StatusVideo.Enfileirado);
-        Status = StatusVideo.Processando;
+        Status = StatusVideo.ExtraindoFrames;
+    }
+
+    public void MarcarCriandoZip()
+    {
+        if (Status is StatusVideo.CancelamentoSolicitado
+            or StatusVideo.CriandoZip
+            or StatusVideo.Sucesso
+            or StatusVideo.Falha
+            or StatusVideo.Cancelado)
+        {
+            return;
+        }
+
+        EnsureStatus(StatusVideo.Enfileirado, StatusVideo.ExtraindoFrames);
+        Status = StatusVideo.CriandoZip;
     }
 
     public void MarcarSucesso()
     {
-        EnsureStatus(StatusVideo.Processando, StatusVideo.CancelamentoSolicitado);
+        EnsureStatus(
+            StatusVideo.ExtraindoFrames,
+            StatusVideo.CriandoZip,
+            StatusVideo.CancelamentoSolicitado);
         Status = StatusVideo.Sucesso;
         MotivoFalha = null;
     }
@@ -135,7 +153,8 @@ public sealed class Video
         EnsureMotivo(motivo);
         EnsureStatus(
             StatusVideo.Enfileirado,
-            StatusVideo.Processando,
+            StatusVideo.ExtraindoFrames,
+            StatusVideo.CriandoZip,
             StatusVideo.CancelamentoSolicitado);
         Status = StatusVideo.Falha;
         MotivoFalha = motivo;
@@ -143,7 +162,10 @@ public sealed class Video
 
     public void SolicitarCancelamento()
     {
-        EnsureStatus(StatusVideo.Enfileirado, StatusVideo.Processando);
+        EnsureStatus(
+            StatusVideo.Enfileirado,
+            StatusVideo.ExtraindoFrames,
+            StatusVideo.CriandoZip);
         Status = StatusVideo.CancelamentoSolicitado;
     }
 
@@ -151,7 +173,8 @@ public sealed class Video
     {
         EnsureStatus(
             StatusVideo.Enfileirado,
-            StatusVideo.Processando,
+            StatusVideo.ExtraindoFrames,
+            StatusVideo.CriandoZip,
             StatusVideo.CancelamentoSolicitado);
         Status = StatusVideo.Cancelado;
         MotivoFalha = null;

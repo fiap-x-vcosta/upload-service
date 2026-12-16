@@ -7,9 +7,10 @@ public enum StatusVideo
     RejeitadoNaTriagem = 2,
     FalhaAoPersistir = 3,
     Enfileirado = 4,
-    Processando = 5,
-    CancelamentoSolicitado = 6,
-    Sucesso = 7,
-    Falha = 8,
-    Cancelado = 9
+    ExtraindoFrames = 5,
+    CriandoZip = 6,
+    CancelamentoSolicitado = 7,
+    Sucesso = 8,
+    Falha = 9,
+    Cancelado = 10
 }

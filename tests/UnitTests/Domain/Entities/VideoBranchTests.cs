@@ -7,13 +7,13 @@ namespace UnitTests.Domain.Entities;
 public sealed class VideoBranchTests
 {
     [Fact]
-    public void MarcarProcessando_ComCancelamentoSolicitado_NoOp()
+    public void MarcarExtraindoFrames_ComCancelamentoSolicitado_NoOp()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.SolicitarCancelamento();
-        video.MarcarProcessando();
+        video.MarcarExtraindoFrames();
         Assert.Equal(StatusVideo.CancelamentoSolicitado, video.Status);
     }
 
