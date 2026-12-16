@@ -20,7 +20,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 |--------|------|------|
 | `GET` | `/upload/health` | anônimo |
 | `POST` | `/upload/videos` | JWT — cria sessão (`videoId`, `uploadUrl`, `expiresAt`); **sem** multipart do arquivo |
-| `GET` | `/upload/videos?limit&cursor` | JWT |
+| `GET` | `/upload/videos?limit&cursor&sort&nome&status` | JWT; resposta com `prevCursor`/`nextCursor`/`totalCount`/`totalPages` |
 | `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
 | `POST` | `/upload/videos/{id}/cancelamento` | JWT |
 | `GET` | `/system/upload/videos/{videoId}` | `X-Service-Key` |

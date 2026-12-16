@@ -22,6 +22,8 @@ Projeção de status do vídeo para listagem/histórico.
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
 
+Filtro `nome` da listagem: função SQL `normalize_nome_filtro(text)` (bind no parâmetro já normalizado na aplicação); sem coluna denormalizada.
+
 Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`).
 
 ### StatusVideo (persistido como número)

@@ -21,6 +21,10 @@ public sealed class VideoListPresenter
                 SizeBytes = i.SizeBytes,
                 Thumbs = i.Thumbs
             }).ToArray(),
-            NextCursor = result.NextCursor
+            NextCursor = result.NextCursor,
+            PrevCursor = result.PrevCursor,
+            TotalCount = result.TotalCount,
+            TotalPages = result.TotalPages,
+            Limit = result.Limit
         };
 }

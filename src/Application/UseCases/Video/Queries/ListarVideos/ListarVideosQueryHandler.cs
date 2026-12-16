@@ -9,14 +9,21 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
 {
     public async Task<ListarVideosResult> Handle(ListarVideosQuery request, CancellationToken cancellationToken)
     {
-        var limit = request.Limit is < 1 or > 100 ? 20 : request.Limit;
-        var (items, nextCursor) = await videos.ListByOwnerAsync(
+        if (request.Limit is < 1 or > 50)
+        {
+            throw new ArgumentException("limit inválido.", nameof(request));
+        }
+
+        var page = await videos.ListByOwnerAsync(
             request.UserId,
-            limit,
+            request.Limit,
             request.Cursor,
+            request.Ascending,
+            request.NomeNormalizado,
+            request.Statuses,
             cancellationToken);
 
-        var mapped = items.Select(v => new VideoListItem(
+        var mapped = page.Items.Select(v => new VideoListItem(
             v.Id,
             v.NomeOriginal,
             v.Status,
@@ -28,7 +35,17 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
             v.SizeBytes,
             ThumbUrls(v.Id, v.Status))).ToArray();
 
-        return new ListarVideosResult(mapped, nextCursor);
+        var totalPages = page.TotalCount == 0
+            ? 0
+            : (int)Math.Ceiling(page.TotalCount / (double)request.Limit);
+
+        return new ListarVideosResult(
+            mapped,
+            page.NextCursor,
+            page.PrevCursor,
+            page.TotalCount,
+            totalPages,
+            request.Limit);
     }
 
     private static string[] ThumbUrls(Guid videoId, StatusVideo status)

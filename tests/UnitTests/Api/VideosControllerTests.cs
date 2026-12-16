@@ -112,10 +112,70 @@ public sealed class VideosControllerTests
     public async Task List_Ok()
     {
         _mediator.Setup(m => m.Send(It.IsAny<ListarVideosQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ListarVideosResult([], null));
+            .ReturnsAsync(new ListarVideosResult([], null, null, 0, 0, 10));
 
-        var result = await _controller.List(10, null, CancellationToken.None);
+        var result = await _controller.List(10, null, null, null, null, CancellationToken.None);
         Assert.IsType<OkObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task List_ComSortAscNomeEStatus_EnviaQueryTipada()
+    {
+        ListarVideosQuery? captured = null;
+        _mediator.Setup(m => m.Send(It.IsAny<ListarVideosQuery>(), It.IsAny<CancellationToken>()))
+            .Callback<IRequest<ListarVideosResult>, CancellationToken>((req, _) => captured = (ListarVideosQuery)req)
+            .ReturnsAsync(new ListarVideosResult([], null, null, 0, 0, 20));
+
+        var result = await _controller.List(
+            20,
+            "cur",
+            "criadoEm:asc",
+            "  Meu Vídeo ",
+            ["Sucesso", "Falha"],
+            CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.NotNull(captured);
+        Assert.True(captured!.Ascending);
+        Assert.Equal("cur", captured.Cursor);
+        Assert.Equal("meuvídeo", captured.NomeNormalizado);
+        Assert.Equal(2, captured.Statuses.Count);
+    }
+
+    [Fact]
+    public async Task List_SortInvalido_Lanca()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.List(20, null, "criadoEm:lateral", null, null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_NomeLongoDemais_Lanca()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.List(20, null, null, new string('a', 256), null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_StatusInvalido_Lanca()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.List(20, null, null, null, ["NaoExiste"], CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_SortDescPadrao_ENomeVazioAposNormalizar()
+    {
+        ListarVideosQuery? captured = null;
+        _mediator.Setup(m => m.Send(It.IsAny<ListarVideosQuery>(), It.IsAny<CancellationToken>()))
+            .Callback<IRequest<ListarVideosResult>, CancellationToken>((req, _) => captured = (ListarVideosQuery)req)
+            .ReturnsAsync(new ListarVideosResult([], null, null, 0, 0, 20));
+
+        await _controller.List(20, null, "criadoEm:desc", "!!!", null, CancellationToken.None);
+
+        Assert.NotNull(captured);
+        Assert.False(captured!.Ascending);
+        Assert.Null(captured.NomeNormalizado);
     }
 
     [Fact]

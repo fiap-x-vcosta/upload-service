@@ -1,3 +1,4 @@
+using System.Reflection;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    public static string NormalizeNomeFiltro(string nome) =>
+        throw new NotSupportedException();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -47,5 +51,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         inbox.ToTable("inbox");
         inbox.HasKey(i => i.EventId);
         inbox.Property(i => i.ProcessedAt).IsRequired();
+
+        modelBuilder
+            .HasDbFunction(typeof(AppDbContext).GetMethod(
+                nameof(NormalizeNomeFiltro),
+                BindingFlags.Public | BindingFlags.Static)!)
+            .HasName("normalize_nome_filtro");
     }
 }
