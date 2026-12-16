@@ -35,7 +35,8 @@ public sealed class ListarVideosQueryHandler(IVideoRepository videos)
     {
         if (status is not (
             StatusVideo.Enfileirado
-            or StatusVideo.Processando
+            or StatusVideo.ExtraindoFrames
+            or StatusVideo.CriandoZip
             or StatusVideo.CancelamentoSolicitado
             or StatusVideo.Sucesso))
         {

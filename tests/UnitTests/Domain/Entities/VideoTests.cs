@@ -120,13 +120,13 @@ public sealed class VideoTests
     }
 
     [Fact]
-    public void MarcarProcessando_APartirDeEnfileirado()
+    public void MarcarExtraindoFrames_APartirDeEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
-        video.MarcarProcessando();
-        Assert.Equal(StatusVideo.Processando, video.Status);
+        video.MarcarExtraindoFrames();
+        Assert.Equal(StatusVideo.ExtraindoFrames, video.Status);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class VideoTests
         var ok = Video.Criar(Guid.NewGuid(), "video.mp4");
         ok.MarcarEmTriagem();
         ok.MarcarEnfileirado(300, 10, 1280, 720, 1024);
-        ok.MarcarProcessando();
+        ok.MarcarExtraindoFrames();
         ok.MarcarSucesso();
         Assert.Equal(StatusVideo.Sucesso, ok.Status);
 
