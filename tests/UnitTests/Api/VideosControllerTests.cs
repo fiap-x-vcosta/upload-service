@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Api.Controllers.Business.Videos;
 using Api.Presenters;
-using Application.UseCases.Video.Commands.AceitarUpload;
+using Application.UseCases.Video.Commands.CriarSessaoUpload;
 using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Application.UseCases.Video.Queries.ListarVideos;
 using Application.UseCases.Video.Queries.ObterThumb;
@@ -34,31 +34,78 @@ public sealed class VideosControllerTests
     }
 
     [Fact]
-    public async Task Upload_SemArquivo_BadRequest()
-    {
-        var result = await _controller.Upload(null, CancellationToken.None);
-        Assert.IsType<BadRequestObjectResult>(result);
-    }
-
-    [Fact]
-    public async Task Upload_ComArquivo_Accepted()
+    public async Task CriarSessao_Accepted()
     {
         var videoId = Guid.NewGuid();
-        _mediator.Setup(m => m.Send(It.IsAny<AceitarUploadCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AceitarUploadResult(videoId));
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+        _mediator.Setup(m => m.Send(It.IsAny<CriarSessaoUploadCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CriarSessaoUploadResult(videoId, "https://signed", expiresAt));
 
-        var file = new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "arquivo", "a.mp4")
-        {
-            Headers = new HeaderDictionary(),
-            ContentType = "video/mp4"
-        };
+        var result = await _controller.CriarSessao(
+            new CriarSessaoUploadRequest { NomeOriginal = "a.mp4", ContentType = "video/mp4" },
+            CancellationToken.None);
 
-        var result = await _controller.Upload(file, CancellationToken.None);
         var accepted = Assert.IsType<AcceptedResult>(result);
         Assert.NotNull(accepted.Value);
         _mediator.Verify(m => m.Send(
-            It.Is<AceitarUploadCommand>(c => c.NomeOriginal == "a.mp4"),
+            It.Is<CriarSessaoUploadCommand>(c => c.NomeOriginal == "a.mp4" && c.ContentType == "video/mp4"),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CriarSessao_RequestNull_Accepted()
+    {
+        _mediator.Setup(m => m.Send(It.IsAny<CriarSessaoUploadCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CriarSessaoUploadResult(Guid.NewGuid(), "https://signed", DateTimeOffset.UtcNow));
+
+        var result = await _controller.CriarSessao(null, CancellationToken.None);
+
+        Assert.IsType<AcceptedResult>(result);
+        _mediator.Verify(m => m.Send(
+            It.Is<CriarSessaoUploadCommand>(c => c.NomeOriginal == null && c.ContentType == null),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CriarSessao_ComNameIdentifierClaim_Accepted()
+    {
+        var userId = Guid.NewGuid();
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, userId.ToString("D"))
+                ], "test"))
+            }
+        };
+        _mediator.Setup(m => m.Send(It.IsAny<CriarSessaoUploadCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CriarSessaoUploadResult(Guid.NewGuid(), "https://signed", DateTimeOffset.UtcNow));
+
+        var result = await _controller.CriarSessao(
+            new CriarSessaoUploadRequest { NomeOriginal = "b.mp4" },
+            CancellationToken.None);
+
+        Assert.IsType<AcceptedResult>(result);
+        _mediator.Verify(m => m.Send(
+            It.Is<CriarSessaoUploadCommand>(c => c.UserId == userId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CriarSessao_SemSubject_Lanca()
+    {
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([], "test"))
+            }
+        };
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _controller.CriarSessao(null, CancellationToken.None));
     }
 
     [Fact]

@@ -18,6 +18,7 @@ public sealed class ProcessarTriagemCommandHandlerTests
     public async Task Handle_RejeitaQuandoNaoDecodificavel()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
 
@@ -59,6 +60,7 @@ public sealed class ProcessarTriagemCommandHandlerTests
     public async Task Handle_Sucesso_EnfileiraEPublicaOutbox()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
 

@@ -29,4 +29,12 @@ public interface IObjectStorage
         string objectKey,
         TimeSpan ttl,
         CancellationToken cancellationToken = default);
+
+    Task<string> CreateSignedWriteUrlAsync(
+        string bucket,
+        string objectKey,
+        string contentType,
+        long maxBytes,
+        TimeSpan ttl,
+        CancellationToken cancellationToken = default);
 }

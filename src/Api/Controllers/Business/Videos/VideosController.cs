@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Api.Presenters;
-using Application.UseCases.Video.Commands.AceitarUpload;
+using Application.UseCases.Video.Commands.CriarSessaoUpload;
 using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Application.UseCases.Video.Queries.ListarVideos;
 using Application.UseCases.Video.Queries.ObterThumb;
@@ -16,25 +16,25 @@ namespace Api.Controllers.Business.Videos;
 [Route("upload/videos")]
 public sealed class VideosController(IMediator mediator, VideoListPresenter listPresenter) : ControllerBase
 {
-    private static readonly string[] ArquivoObrigatorioErrors = ["Arquivo obrigatório."];
-
     [HttpPost]
-    public async Task<IActionResult> Upload(
-        [FromForm(Name = "arquivo")] IFormFile? arquivo,
+    public async Task<IActionResult> CriarSessao(
+        [FromBody] CriarSessaoUploadRequest? request,
         CancellationToken cancellationToken)
     {
-        if (arquivo is null || arquivo.Length == 0)
-        {
-            return BadRequest(new { errors = ArquivoObrigatorioErrors });
-        }
-
         var userId = GetUserId();
-        await using var stream = arquivo.OpenReadStream();
         var result = await mediator.Send(
-            new AceitarUploadCommand(userId, arquivo.FileName, stream, arquivo.ContentType, arquivo.Length),
+            new CriarSessaoUploadCommand(
+                userId,
+                request?.NomeOriginal,
+                request?.ContentType),
             cancellationToken);
 
-        return Accepted(new { videoId = result.VideoId });
+        return Accepted(new
+        {
+            videoId = result.VideoId,
+            uploadUrl = result.UploadUrl,
+            expiresAt = result.ExpiresAt
+        });
     }
 
     [HttpGet]

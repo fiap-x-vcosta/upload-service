@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Database;
 using Infrastructure.Database.Repositories;
 using Infrastructure.Media;
@@ -41,6 +42,31 @@ public sealed class RepositoriesTests
         var (page2, next) = await repo.ListByOwnerAsync(userId, 1, cursor);
         Assert.Single(page2);
         Assert.Null(next);
+    }
+
+    [Fact]
+    public async Task VideoRepository_ListExpiredAguardandoUpload_E_Remove()
+    {
+        await using var db = CreateDb();
+        var repo = new VideoRepository(db);
+        var uow = new UnitOfWork(db);
+        var expired = Video.Criar(Guid.NewGuid(), "old.mp4");
+        var fresh = Video.Criar(Guid.NewGuid(), "new.mp4");
+        await repo.AddAsync(expired);
+        await repo.AddAsync(fresh);
+        await uow.SaveChangesAsync();
+        db.Entry(expired).Property(v => v.CriadoEm).CurrentValue = DateTime.UtcNow.AddHours(-2);
+        await uow.SaveChangesAsync();
+
+        var list = await repo.ListExpiredAguardandoUploadAsync(DateTime.UtcNow.AddMinutes(-30), 50);
+        Assert.Single(list);
+        Assert.Equal(expired.Id, list[0].Id);
+
+        repo.Remove(list[0]);
+        await uow.SaveChangesAsync();
+        Assert.Null(await repo.GetByIdAsync(expired.Id));
+        Assert.NotNull(await repo.GetByIdAsync(fresh.Id));
+        Assert.Equal(StatusVideo.AguardandoUpload, fresh.Status);
     }
 
     [Fact]

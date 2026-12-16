@@ -11,12 +11,16 @@ public sealed class GcsObjectStorage : IObjectStorage
     private readonly StorageClient _client;
     private readonly UrlSigner? _urlSigner;
     private readonly string? _emulatorHost;
+    private readonly string? _signedUrlPublicBase;
 
     public GcsObjectStorage(IOptions<StorageOptions> options)
     {
         _emulatorHost = string.IsNullOrWhiteSpace(options.Value.EmulatorHost)
             ? null
             : options.Value.EmulatorHost.TrimEnd('/');
+        _signedUrlPublicBase = string.IsNullOrWhiteSpace(options.Value.SignedUrlPublicBase)
+            ? null
+            : options.Value.SignedUrlPublicBase.TrimEnd('/');
         if (_emulatorHost is not null)
         {
             var builder = new StorageClientBuilder
@@ -98,7 +102,7 @@ public sealed class GcsObjectStorage : IObjectStorage
     {
         if (_emulatorHost is not null || _urlSigner is null)
         {
-            var baseUri = _emulatorHost ?? "http://localhost";
+            var baseUri = ResolveEmulatorPublicBase();
             var encodedKey = Uri.EscapeDataString(objectKey);
             return $"{baseUri}/storage/v1/b/{bucket}/o/{encodedKey}?alt=media&ttl={(int)ttl.TotalSeconds}";
         }
@@ -109,5 +113,47 @@ public sealed class GcsObjectStorage : IObjectStorage
             ttl,
             HttpMethod.Get,
             cancellationToken: cancellationToken);
+    }
+
+    public async Task<string> CreateSignedWriteUrlAsync(
+        string bucket,
+        string objectKey,
+        string contentType,
+        long maxBytes,
+        TimeSpan ttl,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+
+        if (_emulatorHost is not null || _urlSigner is null)
+        {
+            var baseUri = ResolveEmulatorPublicBase();
+            var name = Uri.EscapeDataString(objectKey);
+            return $"{baseUri}/upload/storage/v1/b/{bucket}/o?uploadType=media&name={name}&contentType={Uri.EscapeDataString(contentType)}&maxBytes={maxBytes}&ttl={(int)ttl.TotalSeconds}";
+        }
+
+        var template = UrlSigner.RequestTemplate
+            .FromBucket(bucket)
+            .WithObjectName(objectKey)
+            .WithHttpMethod(HttpMethod.Put)
+            .WithContentHeaders(new Dictionary<string, IEnumerable<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Content-Type"] = [contentType],
+                ["x-goog-content-length-range"] = [$"0,{maxBytes}"]
+            });
+        var signOptions = UrlSigner.Options.FromDuration(ttl);
+        return await _urlSigner.SignAsync(template, signOptions, cancellationToken);
+    }
+
+    private string ResolveEmulatorPublicBase()
+    {
+        var publicBase = _signedUrlPublicBase;
+        if (!string.IsNullOrWhiteSpace(publicBase))
+        {
+            return publicBase.TrimEnd('/');
+        }
+
+        return (_emulatorHost ?? "http://localhost").TrimEnd('/');
     }
 }

@@ -1,12 +1,17 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Application.Abstractions.Persistence;
+using Application.Abstractions.Storage;
+using Application.Options;
 using Application.UseCases.Video.Commands.ProcessarTriagem;
+using Application.UseCases.Video.Commands.RegistrarObjetoRecebido;
 using IntegrationTests.Infrastructure;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace IntegrationTests;
 
@@ -22,26 +27,45 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Upload_List_Triagem_Thumb_Cancel_Flow()
+    public async Task Sessao_Finalize_Triagem_Thumb_Cancel_Flow()
     {
         var userId = Guid.NewGuid();
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(userId));
 
-        using var form = new MultipartFormDataContent();
-        var fileContent = new ByteArrayContent(new byte[64]);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        form.Add(fileContent, "arquivo", "sample.mp4");
-
-        var uploadResponse = await client.PostAsync("/upload/videos", form);
+        using var sessionContent = new StringContent(
+            """{"nomeOriginal":"sample.mp4","contentType":"video/mp4"}""",
+            Encoding.UTF8,
+            "application/json");
+        var uploadResponse = await client.PostAsync("/upload/videos", sessionContent);
         Assert.Equal(HttpStatusCode.Accepted, uploadResponse.StatusCode);
         var uploadBody = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>();
         var videoId = uploadBody.GetProperty("videoId").GetGuid();
+        Assert.True(uploadBody.TryGetProperty("uploadUrl", out _));
+        Assert.True(uploadBody.TryGetProperty("expiresAt", out _));
 
         using (var scope = factory.Services.CreateScope())
         {
+            var storage = scope.ServiceProvider.GetRequiredService<IObjectStorage>();
+            var options = scope.ServiceProvider.GetRequiredService<IOptions<StorageOptions>>().Value;
+            var videos = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+            var video = await videos.GetByIdAsync(videoId);
+            Assert.NotNull(video);
+            Assert.Equal(Domain.Enums.StatusVideo.AguardandoUpload, video.Status);
+
+            await using var bytes = new MemoryStream(new byte[64]);
+            await storage.UploadAsync(
+                options.OriginaisBucket,
+                video.ObjectKeyOriginal,
+                bytes,
+                "video/mp4");
+
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var finalized = await mediator.Send(
+                new RegistrarObjetoRecebidoCommand(options.OriginaisBucket, video.ObjectKeyOriginal));
+            Assert.True(finalized);
+
             var processed = await mediator.Send(new ProcessarTriagemCommand(videoId));
             Assert.True(processed);
         }
@@ -75,12 +99,14 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Upload_SemToken_Unauthorized()
+    public async Task Sessao_SemToken_Unauthorized()
     {
         var client = factory.CreateClient();
-        using var form = new MultipartFormDataContent();
-        form.Add(new ByteArrayContent([1, 2, 3]), "arquivo", "a.mp4");
-        var response = await client.PostAsync("/upload/videos", form);
+        using var content = new StringContent(
+            """{"nomeOriginal":"a.mp4","contentType":"video/mp4"}""",
+            Encoding.UTF8,
+            "application/json");
+        var response = await client.PostAsync("/upload/videos", content);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

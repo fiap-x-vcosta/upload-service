@@ -18,7 +18,7 @@ public static class ServiceCollectionExtensions
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(
-                typeof(Application.UseCases.Video.Commands.AceitarUpload.AceitarUploadCommand).Assembly));
+                typeof(Application.UseCases.Video.Commands.CriarSessaoUpload.CriarSessaoUploadCommand).Assembly));
 
         services.AddBuildingBlocksJwtAuthentication(configuration);
 

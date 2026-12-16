@@ -12,6 +12,7 @@ public sealed class ObterVideoQueryHandlerTests
     public async Task Handle_VideoExistente_RetornaDados()
     {
         var video = Video.Criar(Guid.NewGuid(), "ferias.mp4");
+        video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var repo = new Mock<IVideoRepository>();
         repo.Setup(r => r.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);

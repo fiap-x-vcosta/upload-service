@@ -41,11 +41,11 @@ public sealed class VideoSystemTests(CustomWebApplicationFactory factory)
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(userId));
 
-        using var form = new MultipartFormDataContent();
-        var fileContent = new ByteArrayContent(new byte[64]);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        form.Add(fileContent, "arquivo", "ferias.mp4");
-        var uploadResponse = await client.PostAsync("/upload/videos", form);
+        using var sessionContent = new StringContent(
+            """{"nomeOriginal":"ferias.mp4","contentType":"video/mp4"}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        var uploadResponse = await client.PostAsync("/upload/videos", sessionContent);
         var uploadBody = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>();
         var videoId = uploadBody.GetProperty("videoId").GetGuid();
 
@@ -58,7 +58,7 @@ public sealed class VideoSystemTests(CustomWebApplicationFactory factory)
         Assert.Equal(videoId, body.GetProperty("videoId").GetGuid());
         Assert.Equal(userId, body.GetProperty("userId").GetGuid());
         Assert.Equal("ferias.mp4", body.GetProperty("nomeOriginal").GetString());
-        Assert.Equal("EmTriagem", body.GetProperty("status").GetString());
+        Assert.Equal("AguardandoUpload", body.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("motivoFalha").ValueKind);
         Assert.Equal(JsonValueKind.Null, body.GetProperty("durationSeconds").ValueKind);
         Assert.Equal(JsonValueKind.Null, body.GetProperty("width").ValueKind);
