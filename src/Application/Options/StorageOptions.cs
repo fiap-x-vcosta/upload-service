@@ -21,7 +21,7 @@ public sealed class StorageOptions
     public string? EmulatorHost { get; set; }
 
     /// <summary>
-    /// Base pública das URLs assinadas no emulador (browser/host). Se vazio, usa EmulatorHost.
+    /// Base pública só para URL de escrita (PUT do browser no compose). Read/handoff usa EmulatorHost.
     /// </summary>
     public string? SignedUrlPublicBase { get; set; }
 }
