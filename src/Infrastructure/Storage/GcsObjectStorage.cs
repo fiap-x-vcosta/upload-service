@@ -111,7 +111,9 @@ public sealed class GcsObjectStorage : IObjectStorage
     {
         if (_emulatorHost is not null || _urlSigner is null)
         {
-            var baseUri = ResolveEmulatorPublicBase();
+            // Handoff interno (processamento no compose): sempre o host do emulador na rede Docker.
+            // SignedUrlPublicBase é só para o PUT do browser (CreateSignedWriteUrlAsync).
+            var baseUri = (_emulatorHost ?? "http://localhost").TrimEnd('/');
             var encodedKey = Uri.EscapeDataString(objectKey);
             return $"{baseUri}/storage/v1/b/{bucket}/o/{encodedKey}?alt=media&ttl={(int)ttl.TotalSeconds}";
         }
