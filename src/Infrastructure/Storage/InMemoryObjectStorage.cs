@@ -33,6 +33,25 @@ public sealed class InMemoryObjectStorage : IObjectStorage
         return Task.FromResult<Stream>(new MemoryStream(bytes, writable: false));
     }
 
+    public async Task DownloadToFileAsync(
+        string bucket,
+        string objectKey,
+        string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        await using var read = await OpenReadAsync(bucket, objectKey, cancellationToken);
+        await using var write = new FileStream(
+            filePath,
+            FileMode.Create,
+            FileAccess.Write,
+            FileShare.None,
+            bufferSize: 64 * 1024,
+            options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await read.CopyToAsync(write, cancellationToken);
+    }
+
     public Task DeleteAsync(
         string bucket,
         string objectKey,

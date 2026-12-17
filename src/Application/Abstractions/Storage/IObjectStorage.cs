@@ -14,6 +14,12 @@ public interface IObjectStorage
         string objectKey,
         CancellationToken cancellationToken = default);
 
+    Task DownloadToFileAsync(
+        string bucket,
+        string objectKey,
+        string filePath,
+        CancellationToken cancellationToken = default);
+
     Task DeleteAsync(
         string bucket,
         string objectKey,

@@ -58,19 +58,54 @@ public sealed class GcsObjectStorage : IObjectStorage
         string objectKey,
         CancellationToken cancellationToken = default)
     {
-        var ms = new MemoryStream();
+        var path = Path.Combine(Path.GetTempPath(), $"gcs-read-{Guid.NewGuid():N}");
         try
         {
-            await _client.DownloadObjectAsync(bucket, objectKey, ms, cancellationToken: cancellationToken);
+            await DownloadToFileAsync(bucket, objectKey, path, cancellationToken);
+        }
+        catch
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+
+            throw;
+        }
+
+        return new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 64 * 1024,
+            options: FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.DeleteOnClose);
+    }
+
+    public async Task DownloadToFileAsync(
+        string bucket,
+        string objectKey,
+        string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        try
+        {
+            await using var fs = new FileStream(
+                filePath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 64 * 1024,
+                options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await _client.DownloadObjectAsync(bucket, objectKey, fs, cancellationToken: cancellationToken);
         }
         catch (Google.GoogleApiException ex) when (
             ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound || ex.Error?.Code == 404)
         {
             throw new FileNotFoundException($"Object not found: {bucket}/{objectKey}", ex);
         }
-
-        ms.Position = 0;
-        return ms;
     }
 
     public async Task DeleteAsync(

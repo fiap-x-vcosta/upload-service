@@ -42,14 +42,11 @@ public sealed class ProcessarTriagemCommandHandler(
         {
             try
             {
-                await using (var remote = await storage.OpenReadAsync(
-                                   options.OriginaisBucket,
-                                   video.ObjectKeyOriginal,
-                                   cancellationToken))
-                await using (var local = File.Create(tempPath))
-                {
-                    await remote.CopyToAsync(local, cancellationToken);
-                }
+                await storage.DownloadToFileAsync(
+                    options.OriginaisBucket,
+                    video.ObjectKeyOriginal,
+                    tempPath,
+                    cancellationToken);
             }
             catch (FileNotFoundException)
             {
