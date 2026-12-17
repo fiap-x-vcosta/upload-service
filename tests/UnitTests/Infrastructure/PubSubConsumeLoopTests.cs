@@ -61,22 +61,29 @@ public sealed class PubSubConsumeLoopTests
     public async Task RunAsync_StopsDuringRetryDelayWhenCancelled()
     {
         var transport = new ScriptedTransport(failuresBeforeSuccess: int.MaxValue);
-        using var cts = new CancellationTokenSource();
+        var cts = new CancellationTokenSource();
         var faults = 0;
 
-        var run = PubSubConsumeLoop.RunAsync(
-            transport,
-            "sub",
-            (_, _) => Task.CompletedTask,
-            onLoopFaulted: _ =>
-            {
-                faults++;
-                cts.Cancel();
-            },
-            retryDelay: TimeSpan.FromSeconds(30),
-            stoppingToken: cts.Token);
+        try
+        {
+            var run = PubSubConsumeLoop.RunAsync(
+                transport,
+                "sub",
+                (_, _) => Task.CompletedTask,
+                onLoopFaulted: _ =>
+                {
+                    faults++;
+                    cts.Cancel();
+                },
+                retryDelay: TimeSpan.FromSeconds(30),
+                stoppingToken: cts.Token);
 
-        await run;
+            await run;
+        }
+        finally
+        {
+            cts.Dispose();
+        }
 
         Assert.True(faults >= 1);
         Assert.True(transport.SubscribeAttempts >= 1);
