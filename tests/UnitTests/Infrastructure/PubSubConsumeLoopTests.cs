@@ -38,7 +38,7 @@ public sealed class PubSubConsumeLoopTests
         transport.Enqueue("sub", new PubSubMessage { Id = "ok", Data = "x" });
         transport.CompleteAfterDrain("sub");
 
-        var faults = 0;
+        var faults = new Counter();
         var seen = new List<string>();
         await PubSubConsumeLoop.RunAsync(
             transport,
@@ -48,11 +48,11 @@ public sealed class PubSubConsumeLoopTests
                 seen.Add(message.Id);
                 return Task.CompletedTask;
             },
-            onLoopFaulted: _ => faults++,
+            onLoopFaulted: _ => Interlocked.Increment(ref faults.Value),
             retryDelay: TimeSpan.FromMilliseconds(10),
             stoppingToken: CancellationToken.None);
 
-        Assert.Equal(1, faults);
+        Assert.Equal(1, faults.Value);
         Assert.True(transport.SubscribeAttempts >= 2);
         Assert.Equal(["ok"], seen);
     }
@@ -62,26 +62,31 @@ public sealed class PubSubConsumeLoopTests
     {
         var transport = new ScriptedTransport(failuresBeforeSuccess: int.MaxValue);
         using var cts = new CancellationTokenSource();
-        var faults = 0;
+        var faults = new Counter();
 
         var run = PubSubConsumeLoop.RunAsync(
             transport,
             "sub",
             (_, _) => Task.CompletedTask,
-            onLoopFaulted: _ => Interlocked.Increment(ref faults),
+            onLoopFaulted: _ => Interlocked.Increment(ref faults.Value),
             retryDelay: TimeSpan.FromSeconds(30),
             stoppingToken: cts.Token);
 
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-        while (DateTime.UtcNow < deadline && Volatile.Read(ref faults) < 1)
+        while (DateTime.UtcNow < deadline && Volatile.Read(ref faults.Value) < 1)
         {
             await Task.Delay(20);
         }
 
-        Assert.True(Volatile.Read(ref faults) >= 1);
+        Assert.True(Volatile.Read(ref faults.Value) >= 1);
         await cts.CancelAsync();
         await run;
         Assert.True(transport.SubscribeAttempts >= 1);
+    }
+
+    private sealed class Counter
+    {
+        public int Value;
     }
 
     private sealed class ScriptedTransport : IPubSubTransport
