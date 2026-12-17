@@ -27,21 +27,43 @@ public sealed class ObjectFinalizeWorkerHostedService(
             return;
         }
 
-        await foreach (var message in transport.SubscribeAsync(subscriptionId, stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await ProcessMessageAsync(message, stoppingToken);
-                await transport.AcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                await foreach (var message in transport.SubscribeAsync(subscriptionId, stoppingToken))
+                {
+                    try
+                    {
+                        await ProcessMessageAsync(message, stoppingToken);
+                        await transport.AcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerFinalizeFalhou))
+                        {
+                            logger.LogError(ex, "Falha ao processar OBJECT_FINALIZE {MessageId}", message.Id);
+                        }
+
+                        await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                    }
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerFinalizeFalhou))
                 {
-                    logger.LogError(ex, "Falha ao processar OBJECT_FINALIZE {MessageId}", message.Id);
+                    logger.LogError(ex, "Loop de OBJECT_FINALIZE interrompido; nova tentativa em breve");
                 }
 
-                await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }
