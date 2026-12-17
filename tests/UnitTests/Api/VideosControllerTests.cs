@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Api.Controllers.Business.Videos;
 using Api.Presenters;
 using Application.UseCases.Video.Commands.CriarSessaoUpload;
+using Application.UseCases.Video.Commands.RetomarUpload;
 using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Application.UseCases.Video.Queries.ListarVideos;
 using Application.UseCases.Video.Queries.ObterThumb;
@@ -196,5 +197,22 @@ public sealed class VideosControllerTests
 
         var result = await _controller.Cancel(Guid.NewGuid(), CancellationToken.None);
         Assert.IsType<AcceptedResult>(result);
+    }
+
+    [Fact]
+    public async Task RetomarUpload_Ok()
+    {
+        var videoId = Guid.NewGuid();
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(15);
+        _mediator.Setup(m => m.Send(It.IsAny<RetomarUploadCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RetomarUploadResult(videoId, "https://signed", expiresAt));
+
+        var result = await _controller.RetomarUpload(
+            videoId,
+            new RetomarUploadRequest { ContentType = "video/mp4" },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.NotNull(ok.Value);
     }
 }
