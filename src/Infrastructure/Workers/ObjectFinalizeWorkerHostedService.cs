@@ -18,6 +18,8 @@ public sealed class ObjectFinalizeWorkerHostedService(
     IOptions<HostingOptions> hostingOptions,
     ILogger<ObjectFinalizeWorkerHostedService> logger) : BackgroundService
 {
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var subscriptionId = hostingOptions.Value.FinalizeSubscriptionId;
@@ -27,45 +29,35 @@ public sealed class ObjectFinalizeWorkerHostedService(
             return;
         }
 
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
+        await PubSubConsumeLoop.RunAsync(
+            transport,
+            subscriptionId,
+            async (message, ct) =>
             {
-                await foreach (var message in transport.SubscribeAsync(subscriptionId, stoppingToken))
+                try
                 {
-                    try
-                    {
-                        await ProcessMessageAsync(message, stoppingToken);
-                        await transport.AcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerFinalizeFalhou))
-                        {
-                            logger.LogError(ex, "Falha ao processar OBJECT_FINALIZE {MessageId}", message.Id);
-                        }
-
-                        await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, stoppingToken);
-                    }
+                    await ProcessMessageAsync(message, ct);
+                    await transport.AcknowledgeAsync(subscriptionId, message.Id, ct);
                 }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerFinalizeFalhou))
+                    {
+                        logger.LogError(ex, "Falha ao processar OBJECT_FINALIZE {MessageId}", message.Id);
+                    }
+
+                    await transport.NegativeAcknowledgeAsync(subscriptionId, message.Id, ct);
+                }
+            },
+            onLoopFaulted: ex =>
             {
                 using (LogEnrichment.Push(eventName: ObservabilityEventNames.WorkerFinalizeFalhou))
                 {
                     logger.LogError(ex, "Loop de OBJECT_FINALIZE interrompido; nova tentativa em breve");
                 }
-
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
-            }
-        }
+            },
+            RetryDelay,
+            stoppingToken);
     }
 
     private async Task ProcessMessageAsync(PubSubMessage message, CancellationToken cancellationToken)
