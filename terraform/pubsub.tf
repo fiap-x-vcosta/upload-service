@@ -55,7 +55,7 @@ resource "google_pubsub_subscription" "originais_finalize" {
 resource "google_pubsub_topic_iam_member" "gcs_originais_finalize_publisher" {
   topic   = google_pubsub_topic.originais_finalize.name
   role    = "roles/pubsub.publisher"
-  member  = "serviceAccount:service-${data.google_project.current.number}@gs-project-accounts.iam.gserviceaccount.com"
+  member  = local.gcs_service_agent
   project = var.project_id
 }
 
