@@ -43,8 +43,13 @@ public sealed class ProcessarTriagemExtraTests
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();
-        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MemoryStream(new byte[32]));
+        storage.Setup(s => s.DownloadToFileAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<string, string, string, CancellationToken>((_, _, path, _) =>
+            {
+                File.WriteAllBytes(path, new byte[32]);
+                return Task.CompletedTask;
+            });
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MediaProbeResult(true, 9999, 1000, 1280, 720, null));
@@ -75,8 +80,13 @@ public sealed class ProcessarTriagemExtraTests
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();
-        storage.Setup(s => s.OpenReadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MemoryStream(new byte[32]));
+        storage.Setup(s => s.DownloadToFileAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<string, string, string, CancellationToken>((_, _, path, _) =>
+            {
+                File.WriteAllBytes(path, new byte[32]);
+                return Task.CompletedTask;
+            });
         var inspector = new Mock<IMediaInspector>();
         inspector.Setup(i => i.ProbeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MediaProbeResult(true, 10, 300, 1280, 720, null));

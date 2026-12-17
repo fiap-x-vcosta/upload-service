@@ -28,4 +28,26 @@ public sealed class InMemoryObjectStorageTests
         await storage.DeleteAsync("b", "k");
         Assert.False(await storage.ExistsAsync("b", "k"));
     }
+
+    [Fact]
+    public async Task DownloadToFile_EscreveConteudoNoPath()
+    {
+        var storage = new InMemoryObjectStorage();
+        await using var upload = new MemoryStream([1, 2, 3, 4]);
+        await storage.UploadAsync("b", "k", upload, "application/octet-stream");
+
+        var path = Path.Combine(Path.GetTempPath(), $"inmem-{Guid.NewGuid():N}");
+        try
+        {
+            await storage.DownloadToFileAsync("b", "k", path);
+            Assert.Equal(new byte[] { 1, 2, 3, 4 }, await File.ReadAllBytesAsync(path));
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
 }
