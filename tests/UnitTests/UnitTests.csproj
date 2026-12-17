@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <ExcludeByFile>**/Program.cs,**/ServiceCollectionExtensions.cs,**/WebApplicationExtensions.cs,**/Migrations/**/*.cs,**/GcsObjectStorage.cs,**/FfprobeMediaInspector.cs,**/FfmpegThumbGenerator.cs,**/TriagemWorkerHostedService.cs,**/OutboxRelayHostedService.cs,**/ObjectFinalizeWorkerHostedService.cs,**/LimpezaAguardandoUploadWorkerHostedService.cs,**/ProcessamentoVideoAtualizadoConsumer.cs,**/AppDbContextFactory.cs</ExcludeByFile>
+    <ExcludeByFile>**/Program.cs,**/ServiceCollectionExtensions.cs,**/WebApplicationExtensions.cs,**/Migrations/**/*.cs,**/GcsObjectStorage.cs,**/FfprobeMediaInspector.cs,**/FfmpegThumbGenerator.cs,**/TriagemWorkerHostedService.cs,**/OutboxRelayHostedService.cs,**/LimpezaAguardandoUploadWorkerHostedService.cs,**/ProcessamentoVideoAtualizadoConsumer.cs,**/AppDbContextFactory.cs</ExcludeByFile>
     <Exclude>[*]*.Migrations.*</Exclude>
   </PropertyGroup>
 
