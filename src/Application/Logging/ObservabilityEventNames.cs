@@ -20,6 +20,10 @@ public static class ObservabilityEventNames
 
     public const string CancelamentoSolicitado = "upload.cancelamento.solicitado";
 
+    public const string SessaoUploadCancelada = "upload.sessao.cancelada";
+
+    public const string SessaoUploadRetomada = "upload.sessao.retomada";
+
     public const string CancelamentoProcessamentoIndisponivel = "upload.cancelamento.processamento_indisponivel";
 
     public const string WorkerTriagemFalhou = "upload.worker.triagem_falhou";

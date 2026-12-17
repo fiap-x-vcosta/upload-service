@@ -120,6 +120,30 @@ public sealed class VideoTests
     }
 
     [Fact]
+    public void CancelarSessaoAguardandoUpload_MarcaCancelado()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.CancelarSessaoAguardandoUpload();
+        Assert.Equal(StatusVideo.Cancelado, video.Status);
+    }
+
+    [Fact]
+    public void CancelarSessaoAguardandoUpload_EmTriagem_Lanca()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.MarcarEmTriagem();
+        Assert.Throws<BusinessRuleException>(() => video.CancelarSessaoAguardandoUpload());
+    }
+
+    [Fact]
+    public void GarantirAguardandoUploadParaRetomada_Ok()
+    {
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        video.GarantirAguardandoUploadParaRetomada();
+        Assert.Equal(StatusVideo.AguardandoUpload, video.Status);
+    }
+
+    [Fact]
     public void MarcarExtraindoFrames_APartirDeEnfileirado()
     {
         var video = Video.Criar(Guid.NewGuid(), "video.mp4");

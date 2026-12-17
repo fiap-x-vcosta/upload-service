@@ -169,6 +169,13 @@ public sealed class Video
         Status = StatusVideo.CancelamentoSolicitado;
     }
 
+    public void CancelarSessaoAguardandoUpload()
+    {
+        EnsureStatus(StatusVideo.AguardandoUpload);
+        Status = StatusVideo.Cancelado;
+        MotivoFalha = null;
+    }
+
     public void MarcarCancelado()
     {
         EnsureStatus(
@@ -178,6 +185,11 @@ public sealed class Video
             StatusVideo.CancelamentoSolicitado);
         Status = StatusVideo.Cancelado;
         MotivoFalha = null;
+    }
+
+    public void GarantirAguardandoUploadParaRetomada()
+    {
+        EnsureStatus(StatusVideo.AguardandoUpload);
     }
 
     private void EnsureStatus(params StatusVideo[] allowed)

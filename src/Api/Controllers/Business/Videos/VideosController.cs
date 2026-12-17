@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Api.Presenters;
 using Application.UseCases.Video.Commands.CriarSessaoUpload;
+using Application.UseCases.Video.Commands.RetomarUpload;
 using Application.UseCases.Video.Commands.SolicitarCancelamento;
 using Application.UseCases.Video.Queries.ListarVideos;
 using Application.UseCases.Video.Queries.ObterThumb;
@@ -78,6 +79,25 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
         var userId = GetUserId();
         await mediator.Send(new SolicitarCancelamentoCommand(userId, videoId), cancellationToken);
         return Accepted();
+    }
+
+    [HttpPost("{videoId:guid}/retomada-upload")]
+    public async Task<IActionResult> RetomarUpload(
+        Guid videoId,
+        [FromBody] RetomarUploadRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        var result = await mediator.Send(
+            new RetomarUploadCommand(userId, videoId, request?.ContentType),
+            cancellationToken);
+
+        return Ok(new
+        {
+            videoId = result.VideoId,
+            uploadUrl = result.UploadUrl,
+            expiresAt = result.ExpiresAt
+        });
     }
 
     private static bool ParseSort(string? sort)
