@@ -6,7 +6,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Escopo
 
-- Aceite HTTP de **sessão de upload** (`AguardandoUpload` + **202** + URL assinada de escrita); o cliente faz PUT direto no frio — [ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md)
+- Aceite HTTP de **sessão de upload** (`AguardandoUpload` + **202** + URL assinada de escrita); o cliente faz PUT direto no frio — [ADR 005](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/005-upload-url-assinada-finalize.md)
 - Worker: consome `OBJECT_FINALIZE` → `EmTriagem`; triagem (ffprobe + até 5 thumbs)
 - Buckets próprios: `fiap-x-upload-originais` (frio) e `fiap-x-upload-thumbs` (quente) — [ADR 001](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/001-storage-multi-tier.md)
 - Outbox (`upload-video-atualizado`) / inbox (`processamento-video-atualizado`) — [ADR 003](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/003-outbox-inbox.md)
@@ -95,7 +95,7 @@ Development usa storage/PubSub in-memory no mesmo processo (`appsettings.Develop
 - Cloud SQL Postgres 16 privada (`db-f1-micro`, ZONAL, backups off); database/usuário `upload`
 - Buckets Standard (ADR 001): `fiap-x-upload-originais` (frio), `fiap-x-upload-thumbs` (quente) + bucket de access logs; IAM `objectUser` na SA `upload-service`; CORS no frio para a origem do `web`
 - Pub/Sub (catálogo): publisher em `upload-video-atualizado`; subscription `upload-processamento-video-atualizado` + DLQ (tópicos em [`infra-events`](https://github.com/fiap-x-vcosta/infra-events))
-- Pub/Sub (plataforma): tópico `upload-originais-object-finalize` + subscription do worker (+ DLQ) **neste** Terraform; `google_storage_notification` `OBJECT_FINALIZE` no bucket frio → esse tópico (fora do catálogo; [ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md))
+- Pub/Sub (plataforma): tópico `upload-originais-object-finalize` + subscription do worker (+ DLQ) **neste** Terraform; `google_storage_notification` `OBJECT_FINALIZE` no bucket frio → esse tópico (fora do catálogo; [ADR 005](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/005-upload-url-assinada-finalize.md))
 - Secret Manager `upload-service-app-config` (JSON): `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
 - Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
 - Deploy GKE + smoke canônico: orquestração e2e
