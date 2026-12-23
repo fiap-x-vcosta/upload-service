@@ -40,7 +40,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `terraform/` | Cloud SQL, buckets frio/quente, Pub/Sub sub+DLQ, SM |
 | `k8s/` | Deployments API+worker (mesma imagem), Service ClusterIP, HPA, KSA — **sem** HTTPRoute público |
 | `Dockerfile` | Multi-stage .NET 8 + ffmpeg + secret NuGet BuildKit |
-| `.github/workflows/` | CI dotnet + terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
+| `.github/workflows/` | CI dotnet + terraform no PR; SonarCloud também no `push` da `main`; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
 
 ## Local
 
