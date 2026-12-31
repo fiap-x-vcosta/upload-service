@@ -35,7 +35,7 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
             new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(userId));
 
         using var sessionContent = new StringContent(
-            """{"nomeOriginal":"sample.mp4","contentType":"video/mp4"}""",
+            """{"nomeOriginal":"sample.mp4","contentType":"video/mp4","tamanhoBytes":1024}""",
             Encoding.UTF8,
             "application/json");
         var uploadResponse = await client.PostAsync("/upload/videos", sessionContent);
@@ -103,10 +103,62 @@ public sealed class UploadFlowTests(CustomWebApplicationFactory factory)
     {
         var client = factory.CreateClient();
         using var content = new StringContent(
-            """{"nomeOriginal":"a.mp4","contentType":"video/mp4"}""",
+            """{"nomeOriginal":"a.mp4","contentType":"video/mp4","tamanhoBytes":1024}""",
             Encoding.UTF8,
             "application/json");
         var response = await client.PostAsync("/upload/videos", content);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("""{"nomeOriginal":"a.mp4"}""")]
+    [InlineData("""{"nomeOriginal":"a.mp4","tamanhoBytes":0}""")]
+    [InlineData("""{"nomeOriginal":"a.mp4","tamanhoBytes":-1}""")]
+    [InlineData("""{"nomeOriginal":"a.mp4","tamanhoBytes":1.5}""")]
+    [InlineData("""{"nomeOriginal":"a.mp4","tamanhoBytes":"abc"}""")]
+    public async Task Sessao_TamanhoBytesInvalido_BadRequest(string json)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(Guid.NewGuid()));
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync("/upload/videos", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Retomada_SubstituiODeclarado_ETriagemRejeitaArquivoMaior()
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(Guid.NewGuid()));
+        var created = await client.PostAsJsonAsync(
+            "/upload/videos",
+            new { nomeOriginal = "a.mp4", contentType = "video/mp4", tamanhoBytes = 1024 });
+        var videoId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("videoId").GetGuid();
+
+        var retomada = await client.PostAsJsonAsync(
+            $"/upload/videos/{videoId}/retomada-upload",
+            new { contentType = "video/mp4", tamanhoBytes = 32 });
+
+        Assert.Equal(HttpStatusCode.OK, retomada.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var storage = scope.ServiceProvider.GetRequiredService<IObjectStorage>();
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<StorageOptions>>().Value;
+        var videos = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var video = await videos.GetByIdAsync(videoId);
+        Assert.NotNull(video);
+        Assert.Equal(32, video.TamanhoDeclaradoBytes);
+
+        await using var bytes = new MemoryStream(new byte[64]);
+        await storage.UploadAsync(options.OriginaisBucket, video.ObjectKeyOriginal, bytes, "video/mp4");
+        await mediator.Send(new RegistrarObjetoRecebidoCommand(options.OriginaisBucket, video.ObjectKeyOriginal));
+        await mediator.Send(new ProcessarTriagemCommand(videoId));
+
+        Assert.Equal(Domain.Enums.StatusVideo.RejeitadoNaTriagem, video.Status);
+        Assert.Equal("Arquivo excede o tamanho declarado no envio.", video.MotivoFalha);
     }
 }

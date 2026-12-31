@@ -34,7 +34,7 @@ public sealed class LimparSessoesUploadExpiradasCommandHandlerTests
     [Fact]
     public async Task Handle_RemoveExpiradasEObjeto()
     {
-        var video = Video.Criar(Guid.NewGuid(), "a.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "a.mp4", 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.ListExpiredAguardandoUploadAsync(
                 It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))

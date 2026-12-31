@@ -18,6 +18,7 @@ Projeção de status do vídeo para listagem/histórico.
 | `Width` | `int` null | largura em pixels; listagem; preenchido ao enfileirar |
 | `Height` | `int` null | altura em pixels; listagem; preenchido ao enfileirar |
 | `SizeBytes` | `bigint` null | tamanho do arquivo original; listagem; preenchido ao enfileirar |
+| `TamanhoDeclaradoBytes` | `bigint` null | tamanho informado na sessão, substituído na retomada; teto da URL assinada e da triagem; `null` só em vídeos anteriores à coluna |
 | `CriadoEm` | `timestamptz` | UTC na criação da sessão de upload |
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.

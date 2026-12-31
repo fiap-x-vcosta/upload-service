@@ -43,28 +43,50 @@ public sealed class VideosControllerTests
             .ReturnsAsync(new CriarSessaoUploadResult(videoId, "https://signed", expiresAt));
 
         var result = await _controller.CriarSessao(
-            new CriarSessaoUploadRequest { NomeOriginal = "a.mp4", ContentType = "video/mp4" },
+            new CriarSessaoUploadRequest { NomeOriginal = "a.mp4", ContentType = "video/mp4", TamanhoBytes = 1024 },
             CancellationToken.None);
 
         var accepted = Assert.IsType<AcceptedResult>(result);
         Assert.NotNull(accepted.Value);
         _mediator.Verify(m => m.Send(
-            It.Is<CriarSessaoUploadCommand>(c => c.NomeOriginal == "a.mp4" && c.ContentType == "video/mp4"),
+            It.Is<CriarSessaoUploadCommand>(c =>
+                c.NomeOriginal == "a.mp4" && c.ContentType == "video/mp4" && c.TamanhoBytes == 1024),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task CriarSessao_RequestNull_Accepted()
+    public async Task CriarSessao_SomenteTamanho_Accepted()
     {
         _mediator.Setup(m => m.Send(It.IsAny<CriarSessaoUploadCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CriarSessaoUploadResult(Guid.NewGuid(), "https://signed", DateTimeOffset.UtcNow));
 
-        var result = await _controller.CriarSessao(null, CancellationToken.None);
+        var result = await _controller.CriarSessao(
+            new CriarSessaoUploadRequest { TamanhoBytes = 1024 },
+            CancellationToken.None);
 
         Assert.IsType<AcceptedResult>(result);
         _mediator.Verify(m => m.Send(
             It.Is<CriarSessaoUploadCommand>(c => c.NomeOriginal == null && c.ContentType == null),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CriarSessao_RequestNull_Lanca()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.CriarSessao(null, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task CriarSessao_TamanhoBytesInvalido_Lanca(long? tamanhoBytes)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.CriarSessao(
+                new CriarSessaoUploadRequest { NomeOriginal = "a.mp4", TamanhoBytes = tamanhoBytes },
+                CancellationToken.None));
     }
 
     [Fact]
@@ -85,7 +107,7 @@ public sealed class VideosControllerTests
             .ReturnsAsync(new CriarSessaoUploadResult(Guid.NewGuid(), "https://signed", DateTimeOffset.UtcNow));
 
         var result = await _controller.CriarSessao(
-            new CriarSessaoUploadRequest { NomeOriginal = "b.mp4" },
+            new CriarSessaoUploadRequest { NomeOriginal = "b.mp4", TamanhoBytes = 1024 },
             CancellationToken.None);
 
         Assert.IsType<AcceptedResult>(result);
@@ -209,10 +231,33 @@ public sealed class VideosControllerTests
 
         var result = await _controller.RetomarUpload(
             videoId,
-            new RetomarUploadRequest { ContentType = "video/mp4" },
+            new RetomarUploadRequest { ContentType = "video/mp4", TamanhoBytes = 2048 },
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.NotNull(ok.Value);
+        _mediator.Verify(m => m.Send(
+            It.Is<RetomarUploadCommand>(c => c.VideoId == videoId && c.TamanhoBytes == 2048),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task RetomarUpload_TamanhoBytesInvalido_Lanca(long? tamanhoBytes)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.RetomarUpload(
+                Guid.NewGuid(),
+                new RetomarUploadRequest { ContentType = "video/mp4", TamanhoBytes = tamanhoBytes },
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RetomarUpload_RequestNull_Lanca()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _controller.RetomarUpload(Guid.NewGuid(), null, CancellationToken.None));
     }
 }

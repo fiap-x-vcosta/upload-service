@@ -15,7 +15,7 @@ public sealed class RegistrarObjetoRecebidoCommandHandlerTests
     [Fact]
     public async Task Handle_AguardandoUpload_PromoveEmTriagem()
     {
-        var video = Video.Criar(Guid.NewGuid(), "a.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "a.mp4", 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();
@@ -42,7 +42,7 @@ public sealed class RegistrarObjetoRecebidoCommandHandlerTests
     [Fact]
     public async Task Handle_JaEmTriagem_NoOp()
     {
-        var video = Video.Criar(Guid.NewGuid(), "a.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "a.mp4", 1024);
         video.MarcarEmTriagem();
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
@@ -82,7 +82,7 @@ public sealed class RegistrarObjetoRecebidoCommandHandlerTests
     [Fact]
     public async Task Handle_ObjetoAusenteNoStorage_RetornaFalse()
     {
-        var video = Video.Criar(Guid.NewGuid(), "a.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "a.mp4", 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var storage = new Mock<IObjectStorage>();

@@ -19,11 +19,14 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | Método | Path | Auth |
 |--------|------|------|
 | `GET` | `/upload/health` | anônimo |
-| `POST` | `/upload/videos` | JWT — cria sessão (`videoId`, `uploadUrl`, `expiresAt`); **sem** multipart do arquivo |
+| `POST` | `/upload/videos` | JWT — cria sessão (`videoId`, `uploadUrl`, `expiresAt`) a partir de `nomeOriginal`, `contentType` e `tamanhoBytes` (obrigatório, > 0; senão **400**); **sem** multipart do arquivo |
 | `GET` | `/upload/videos?limit&cursor&sort&nome&status` | JWT; resposta com `prevCursor`/`nextCursor`/`totalCount`/`totalPages` |
 | `GET` | `/upload/videos/{id}/thumbs/{index}` | JWT |
 | `POST` | `/upload/videos/{id}/cancelamento` | JWT |
+| `POST` | `/upload/videos/{id}/retomada-upload` | JWT — nova URL assinada enquanto `AguardandoUpload`; `tamanhoBytes` (obrigatório) substitui o declarado |
 | `GET` | `/system/upload/videos/{videoId}` | `X-Service-Key` |
+
+O PUT na `uploadUrl` exige o header `x-goog-content-length-range: 0,{tamanhoBytes}`, com o valor declarado na sessão ou na retomada. A triagem rejeita o arquivo maior que o declarado.
 
 ## Layout
 

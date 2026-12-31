@@ -96,7 +96,7 @@
           "pathVariables": [],
           "body": {
             "contentType": "application/json",
-            "raw": "{\n  \"nomeOriginal\": \"sample.mp4\",\n  \"contentType\": \"video/mp4\"\n}"
+            "raw": "{\n  \"nomeOriginal\": \"sample.mp4\",\n  \"contentType\": \"video/mp4\",\n  \"tamanhoBytes\": 10485760\n}"
           },
           "contentType": "application/json"
         },
@@ -207,6 +207,43 @@
         }
       },
       "rank": "a3"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000025",
+      "name": "POST retomada-upload",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/retomada-upload",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "application/json",
+            "raw": "{\n  \"contentType\": \"video/mp4\",\n  \"tamanhoBytes\": 10485760\n}"
+          },
+          "contentType": "application/json"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); } if (j && j.uploadUrl) { rq.environment.set(\"uploadUrl\", j.uploadUrl); }"
+        }
+      },
+      "rank": "a4"
     }
   ],
   "environments": [],

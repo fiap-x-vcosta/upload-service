@@ -42,7 +42,7 @@ public sealed class VideoSystemTests(CustomWebApplicationFactory factory)
             new AuthenticationHeaderValue("Bearer", TestJwt.CreateToken(userId));
 
         using var sessionContent = new StringContent(
-            """{"nomeOriginal":"ferias.mp4","contentType":"video/mp4"}""",
+            """{"nomeOriginal":"ferias.mp4","contentType":"video/mp4","tamanhoBytes":1024}""",
             System.Text.Encoding.UTF8,
             "application/json");
         var uploadResponse = await client.PostAsync("/upload/videos", sessionContent);
