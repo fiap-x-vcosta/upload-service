@@ -39,7 +39,7 @@ public sealed class CriarSessaoUploadCommandHandlerTests
             NullLogger<CriarSessaoUploadCommandHandler>.Instance);
 
         var result = await handler.Handle(
-            new CriarSessaoUploadCommand(Guid.NewGuid(), "sample.mp4", "video/mp4"),
+            new CriarSessaoUploadCommand(Guid.NewGuid(), "sample.mp4", "video/mp4", 2048),
             CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, result.VideoId);
@@ -48,6 +48,14 @@ public sealed class CriarSessaoUploadCommandHandlerTests
         Assert.NotNull(added);
         Assert.Equal(StatusVideo.AguardandoUpload, added.Status);
         Assert.Equal("sample.mp4", added.NomeOriginal);
+        Assert.Equal(2048, added.TamanhoDeclaradoBytes);
+        storage.Verify(s => s.CreateSignedWriteUrlAsync(
+            It.IsAny<string>(),
+            added.ObjectKeyOriginal,
+            "video/mp4",
+            2048,
+            It.IsAny<TimeSpan>(),
+            It.IsAny<CancellationToken>()), Times.Once);
         storage.Verify(s => s.UploadAsync(
             It.IsAny<string>(),
             It.IsAny<string>(),

@@ -30,7 +30,8 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
             new CriarSessaoUploadCommand(
                 userId,
                 request?.NomeOriginal,
-                request?.ContentType),
+                request?.ContentType,
+                ParseTamanhoBytes(request?.TamanhoBytes)),
             cancellationToken);
 
         return Accepted(new
@@ -89,7 +90,11 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
     {
         var userId = GetUserId();
         var result = await mediator.Send(
-            new RetomarUploadCommand(userId, videoId, request?.ContentType),
+            new RetomarUploadCommand(
+                userId,
+                videoId,
+                request?.ContentType,
+                ParseTamanhoBytes(request?.TamanhoBytes)),
             cancellationToken);
 
         return Ok(new
@@ -99,6 +104,11 @@ public sealed class VideosController(IMediator mediator, VideoListPresenter list
             expiresAt = result.ExpiresAt
         });
     }
+
+    private static long ParseTamanhoBytes(long? tamanhoBytes) =>
+        tamanhoBytes is > 0
+            ? tamanhoBytes.Value
+            : throw new ArgumentException("tamanhoBytes é obrigatório e deve ser maior que zero.");
 
     private static bool ParseSort(string? sort)
     {

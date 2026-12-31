@@ -22,7 +22,10 @@ public sealed class CriarSessaoUploadCommandHandler(
     {
         var options = storageOptions.Value;
         var contentType = NormalizeContentType(request.ContentType);
-        var video = Domain.Entities.Video.Criar(request.UserId, request.NomeOriginal);
+        var video = Domain.Entities.Video.Criar(
+            request.UserId,
+            request.NomeOriginal,
+            request.TamanhoBytes);
         var ttl = TimeSpan.FromMinutes(Math.Max(1, options.SignedWriteUrlMinutes));
         var expiresAt = DateTimeOffset.UtcNow.Add(ttl);
 
@@ -30,7 +33,7 @@ public sealed class CriarSessaoUploadCommandHandler(
             options.OriginaisBucket,
             video.ObjectKeyOriginal,
             contentType,
-            options.MaxUploadBytes,
+            Math.Min(request.TamanhoBytes, options.MaxUploadBytes),
             ttl,
             cancellationToken);
 

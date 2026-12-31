@@ -99,6 +99,9 @@ namespace Infrastructure.Database.Migrations
                     b.Property<short>("Status")
                         .HasColumnType("smallint");
 
+                    b.Property<long?>("TamanhoDeclaradoBytes")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("TotalFrames")
                         .HasColumnType("integer");
 

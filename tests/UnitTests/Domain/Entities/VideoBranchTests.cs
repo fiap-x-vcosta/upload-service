@@ -9,7 +9,7 @@ public sealed class VideoBranchTests
     [Fact]
     public void MarcarExtraindoFrames_ComCancelamentoSolicitado_NoOp()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.SolicitarCancelamento();
@@ -20,11 +20,11 @@ public sealed class VideoBranchTests
     [Fact]
     public void MarcarFalhaAoPersistir_E_MotivoVazio()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarFalhaAoPersistir("storage");
         Assert.Equal(StatusVideo.FalhaAoPersistir, video.Status);
-        var invalid = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var invalid = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         invalid.MarcarEmTriagem();
         Assert.Throws<ArgumentException>(() => invalid.RejeitarNaTriagem(" "));
     }
@@ -32,7 +32,7 @@ public sealed class VideoBranchTests
     [Fact]
     public void TransicoesInvalidas_Lancam()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.RejeitarNaTriagem("x");
         Assert.Throws<BusinessRuleException>(() => video.MarcarEnfileirado(300, 10, 1280, 720, 1024));

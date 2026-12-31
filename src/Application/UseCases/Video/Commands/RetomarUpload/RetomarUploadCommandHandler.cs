@@ -12,6 +12,7 @@ namespace Application.UseCases.Video.Commands.RetomarUpload;
 public sealed class RetomarUploadCommandHandler(
     IVideoRepository videos,
     IObjectStorage storage,
+    IUnitOfWork unitOfWork,
     IOptions<StorageOptions> storageOptions,
     ILogger<RetomarUploadCommandHandler> logger)
     : IRequestHandler<RetomarUploadCommand, RetomarUploadResult>
@@ -28,7 +29,7 @@ public sealed class RetomarUploadCommandHandler(
             throw new DomainNotFoundException("Vídeo não encontrado.");
         }
 
-        video.GarantirAguardandoUploadParaRetomada();
+        video.RetomarSessaoUpload(request.TamanhoBytes);
 
         var options = storageOptions.Value;
         var contentType = NormalizeContentType(request.ContentType);
@@ -39,9 +40,11 @@ public sealed class RetomarUploadCommandHandler(
             options.OriginaisBucket,
             video.ObjectKeyOriginal,
             contentType,
-            options.MaxUploadBytes,
+            Math.Min(request.TamanhoBytes, options.MaxUploadBytes),
             ttl,
             cancellationToken);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         using (DomainLogScope.Begin(
                    logger,

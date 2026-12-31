@@ -5,7 +5,8 @@ namespace Application.UseCases.Video.Commands.CriarSessaoUpload;
 public sealed record CriarSessaoUploadCommand(
     Guid UserId,
     string? NomeOriginal,
-    string? ContentType) : IRequest<CriarSessaoUploadResult>;
+    string? ContentType,
+    long TamanhoBytes) : IRequest<CriarSessaoUploadResult>;
 
 public sealed record CriarSessaoUploadResult(
     Guid VideoId,

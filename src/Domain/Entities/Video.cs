@@ -25,6 +25,8 @@ public sealed class Video
 
     public long? SizeBytes { get; private set; }
 
+    public long? TamanhoDeclaradoBytes { get; private set; }
+
     public DateTime CriadoEm { get; private set; }
 
     public const int NomeOriginalMaxLength = 255;
@@ -37,12 +39,14 @@ public sealed class Video
     {
     }
 
-    public static Video Criar(Guid userId, string? nomeOriginal)
+    public static Video Criar(Guid userId, string? nomeOriginal, long tamanhoDeclaradoBytes)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("UserId inválido.", nameof(userId));
         }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tamanhoDeclaradoBytes);
 
         return new Video
         {
@@ -56,6 +60,7 @@ public sealed class Video
             Width = null,
             Height = null,
             SizeBytes = null,
+            TamanhoDeclaradoBytes = tamanhoDeclaradoBytes,
             CriadoEm = DateTime.UtcNow
         };
     }
@@ -187,10 +192,15 @@ public sealed class Video
         MotivoFalha = null;
     }
 
-    public void GarantirAguardandoUploadParaRetomada()
+    public void RetomarSessaoUpload(long tamanhoDeclaradoBytes)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tamanhoDeclaradoBytes);
         EnsureStatus(StatusVideo.AguardandoUpload);
+        TamanhoDeclaradoBytes = tamanhoDeclaradoBytes;
     }
+
+    public bool ExcedeTamanhoDeclarado(long tamanhoRealBytes) =>
+        tamanhoRealBytes > TamanhoDeclaradoBytes;
 
     private void EnsureStatus(params StatusVideo[] allowed)
     {

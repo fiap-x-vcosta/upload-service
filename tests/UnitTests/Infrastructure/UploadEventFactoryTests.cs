@@ -10,7 +10,7 @@ public sealed class UploadEventFactoryTests
     [Fact]
     public void TriagemEPersistencia_SerializamEnvelope()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(1000, 10, 1280, 720, 1024);
         var factory = new UploadEventFactory();
@@ -37,7 +37,7 @@ public sealed class UploadEventFactoryTests
     public void ComCorrelationContext_UsaCorrelationIdEVersaoAtual()
     {
         // Arrange
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         var factory = new UploadEventFactory();
 
         // Act
@@ -56,7 +56,7 @@ public sealed class UploadEventFactoryTests
     public void SemCorrelationContext_GeraCorrelationIdEmFormatoN()
     {
         // Arrange
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         var factory = new UploadEventFactory();
 
         // Act

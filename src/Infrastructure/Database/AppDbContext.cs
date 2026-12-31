@@ -31,6 +31,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         videos.Property(v => v.Width);
         videos.Property(v => v.Height);
         videos.Property(v => v.SizeBytes);
+        videos.Property(v => v.TamanhoDeclaradoBytes);
         videos.Property(v => v.CriadoEm).IsRequired();
         videos.Ignore(v => v.ObjectKeyOriginal);
         videos.HasIndex(v => new { v.UserId, v.CriadoEm });

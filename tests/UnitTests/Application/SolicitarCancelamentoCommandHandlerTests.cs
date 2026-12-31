@@ -17,7 +17,7 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
     [Fact]
     public async Task Handle_Sucesso_ChamaProcessamentoECommit()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
@@ -42,7 +42,7 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
     [Fact]
     public async Task Handle_AguardandoUpload_MarcaCanceladoSemProcessamento()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         var videos = new Mock<IVideoRepository>();
         videos.Setup(v => v.GetByIdAsync(video.Id, It.IsAny<CancellationToken>())).ReturnsAsync(video);
         var client = new Mock<IProcessamentoCancelClient>(MockBehavior.Strict);
@@ -89,7 +89,7 @@ public sealed class SolicitarCancelamentoCommandHandlerTests
     [Fact]
     public async Task Handle_FalhaNoProcessamento_NaoFazCommit()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();

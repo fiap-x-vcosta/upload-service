@@ -15,7 +15,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_Iniciado_MarcaExtraindoFrames()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
@@ -41,7 +41,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_CriandoZip_MarcaCriandoZip()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarExtraindoFrames();
@@ -90,7 +90,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_Sucesso_RemoveOriginal()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarExtraindoFrames();
@@ -122,7 +122,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_Falha_RemoveOriginalEThumbs()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();
@@ -152,7 +152,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_Sucesso_LogaVideoConcluidoComDuracao()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         video.MarcarExtraindoFrames();
@@ -190,7 +190,7 @@ public sealed class AplicarProcessamentoAtualizadoCommandHandlerTests
     [Fact]
     public async Task Handle_Iniciado_NaoLogaVideoConcluido()
     {
-        var video = Video.Criar(Guid.NewGuid(), "video.mp4");
+        var video = Video.Criar(Guid.NewGuid(), "video.mp4", 1024);
         video.MarcarEmTriagem();
         video.MarcarEnfileirado(300, 10, 1280, 720, 1024);
         var videos = new Mock<IVideoRepository>();

@@ -64,6 +64,12 @@ public sealed class ProcessarTriagemCommandHandler(
                 return true;
             }
 
+            if (video.ExcedeTamanhoDeclarado(fileInfo.Length))
+            {
+                await RejectAsync(video, "Arquivo excede o tamanho declarado no envio.", cancellationToken);
+                return true;
+            }
+
             var probe = await mediaInspector.ProbeAsync(tempPath, cancellationToken);
             if (!probe.Decodable)
             {
