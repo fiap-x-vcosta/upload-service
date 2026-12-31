@@ -1,5 +1,9 @@
+using Application.Abstractions.Clients;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace IntegrationTests.Infrastructure;
@@ -7,6 +11,8 @@ namespace IntegrationTests.Infrastructure;
 public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres;
+
+    public AssinaturaStub Assinatura { get; } = new();
 
     public CustomWebApplicationFactory()
     {
@@ -44,6 +50,11 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAssinaturaClient>();
+            services.AddSingleton<IAssinaturaClient>(Assinatura);
+        });
     }
 
     private static void EnsureDockerHost()

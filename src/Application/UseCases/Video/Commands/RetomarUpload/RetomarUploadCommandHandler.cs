@@ -2,6 +2,7 @@ using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
 using Application.Logging;
 using Application.Options;
+using Application.Services;
 using Domain.Exceptions;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ public sealed class RetomarUploadCommandHandler(
     IVideoRepository videos,
     IObjectStorage storage,
     IUnitOfWork unitOfWork,
+    CotaUpload cota,
     IOptions<StorageOptions> storageOptions,
     ILogger<RetomarUploadCommandHandler> logger)
     : IRequestHandler<RetomarUploadCommand, RetomarUploadResult>
@@ -33,6 +35,10 @@ public sealed class RetomarUploadCommandHandler(
 
         var options = storageOptions.Value;
         var contentType = NormalizeContentType(request.ContentType);
+        var limites = await cota.ValidarTamanhoDoVideoAsync(
+            video.UserId,
+            request.TamanhoBytes,
+            cancellationToken);
         var ttl = TimeSpan.FromMinutes(Math.Max(1, options.SignedWriteUrlMinutes));
         var expiresAt = DateTimeOffset.UtcNow.Add(ttl);
 
@@ -40,11 +46,16 @@ public sealed class RetomarUploadCommandHandler(
             options.OriginaisBucket,
             video.ObjectKeyOriginal,
             contentType,
-            Math.Min(request.TamanhoBytes, options.MaxUploadBytes),
+            request.TamanhoBytes,
             ttl,
             cancellationToken);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await using (var tx = await unitOfWork.BeginTransactionAsync(cancellationToken))
+        {
+            await cota.ValidarVolumeMensalAsync(video, request.TamanhoBytes, limites, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
 
         using (DomainLogScope.Begin(
                    logger,

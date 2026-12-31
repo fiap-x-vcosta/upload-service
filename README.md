@@ -25,8 +25,18 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `POST` | `/upload/videos/{id}/cancelamento` | JWT |
 | `POST` | `/upload/videos/{id}/retomada-upload` | JWT — nova URL assinada enquanto `AguardandoUpload`; `tamanhoBytes` (obrigatório) substitui o declarado |
 | `GET` | `/system/upload/videos/{videoId}` | `X-Service-Key` |
+| `GET` | `/system/upload/usuarios/{userId}/uso?meses` | `X-Service-Key` — bytes enviados por mês (UTC), do mais recente ao mais antigo; `meses` de 1 a 12, padrão 1 |
 
 O PUT na `uploadUrl` exige o header `x-goog-content-length-range: 0,{tamanhoBytes}`, com o valor declarado na sessão ou na retomada. A triagem rejeita o arquivo maior que o declarado.
+
+## Limites do plano
+
+Na sessão e na retomada, o serviço consulta `GET /system/assinatura/limites/{userId}` no [`assinatura-service`](https://github.com/fiap-x-vcosta/assinatura-service) (timeout de 5 s) e valida `tamanhoBytes` ([ADR 008](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/008-assinatura-limites-plano.md)):
+
+- acima de `maxVideoMb` ou do volume mensal `maxUploadMbMes`: **422**, título "Limite do plano excedido"
+- limites indisponíveis ou usuário sem assinatura: **503**
+
+A regra de contagem está em [uso mensal de upload](https://github.com/fiap-x-vcosta/docs/blob/main/especificacao/02_requisitos-funcionais.md#uso-mensal-de-upload). Envios simultâneos do mesmo usuário são serializados por um advisory lock do Postgres.
 
 ## Layout
 
@@ -59,6 +69,7 @@ docker compose --env-file .env --profile app up --build
 # API :8082  |  Postgres :5433  |  fake-GCS :4443  |  Pub/Sub :8085
 # UI emuladores: http://localhost:9090  (Storage + Pub/Sub)
 # health: GET http://localhost:8082/upload/health
+# criar ou retomar sessão exige o assinatura-service em :8088
 ```
 
 Storage compartilhado via **fake-gcs**; Pub/Sub via emulador oficial (`PUBSUB_EMULATOR_HOST`). O fake-gcs não emite `OBJECT_FINALIZE`: no compose orquestrado (`e2e`), um **proxy** na frente do fake-gcs publica no tópico `upload-originais-object-finalize` do emulator após PUT 2xx (mesmo contrato que a notificação GCS na GCP). Compose usa **ffmpeg real** (`Media:UseStub=false`) — envie um MP4 válido para ver thumbs JPEG. UI: [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) em `:9090` (buckets + tópicos; subscription `debug-upload-video-atualizado` para puxar eventos do outbox).

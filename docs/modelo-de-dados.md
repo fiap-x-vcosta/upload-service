@@ -23,6 +23,8 @@ Projeção de status do vídeo para listagem/histórico.
 
 Índices: `(UserId, CriadoEm)` para listagem paginada por cursor; `Status` para filtros por estado.
 
+Uso mensal: soma de `SizeBytes`, ou de `TamanhoDeclaradoBytes` enquanto o real não é conhecido, pelo mês UTC de `CriadoEm`. Ficam fora `Falha`, `FalhaAoPersistir` e `Cancelado` sem `SizeBytes` (cancelado antes do envio). Sessão expirada é removida da tabela.
+
 Filtro `nome` da listagem: função SQL `normalize_nome_filtro(text)` (bind no parâmetro já normalizado na aplicação); sem coluna denormalizada.
 
 Chaves de object storage e conjunto de thumbs **não** são colunas: chaves calculadas no domínio a partir de `UserId` + `Id` (+ índice `0..4`).

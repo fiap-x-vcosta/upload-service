@@ -15,7 +15,7 @@ Serviço de upload, triagem, thumbs de catálogo e projeção de status do siste
 | Peça | Papel |
 |------|--------|
 | `src/Domain` | Entidade `Video`, `StatusVideo`, tags de thumb |
-| `src/Application` | UseCases MediatR + ports |
+| `src/Application` | UseCases MediatR + ports; `Services/CotaUpload` (limites do plano) |
 | `src/Infrastructure` | EF Core, GCS, outbox/inbox, Pub/Sub (quando existir) |
 | `src/Api` | Controllers `Business/` + `SystemApi/`, health, Swagger |
 | `tests/UnitTests` | Unitários (gate Coverlet 80% line/branch por assembly) |

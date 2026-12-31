@@ -244,6 +244,53 @@
         }
       },
       "rank": "a4"
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000030",
+      "name": "03-system",
+      "type": "collection",
+      "parentId": "b1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2",
+      "description": "SystemApi: exige X-Service-Key ({{serviceAuthKey}})."
+    },
+    {
+      "id": "b1000001-0000-4000-8000-000000000031",
+      "name": "GET uso mensal",
+      "type": "api",
+      "parentId": "b1000001-0000-4000-8000-000000000030",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/system/upload/usuarios/{{userId}}/uso?meses=12",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
     }
   ],
   "environments": [],

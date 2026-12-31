@@ -143,6 +143,51 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
 
     public void Remove(Video video) => db.Videos.Remove(video);
 
+    public async Task BloquearUsoDoUsuarioAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (!db.Database.IsNpgsql())
+        {
+            return;
+        }
+
+        var chave = $"upload-uso:{userId:D}";
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))",
+            cancellationToken);
+    }
+
+    public Task<long> SomarUsoDoMesAsync(
+        Guid userId,
+        DateTime inicioDoMesUtc,
+        Guid ignorarVideoId,
+        CancellationToken cancellationToken = default)
+    {
+        var fim = inicioDoMesUtc.AddMonths(1);
+        return VideosQueContamNoUso(userId)
+            .Where(v => v.CriadoEm >= inicioDoMesUtc && v.CriadoEm < fim && v.Id != ignorarVideoId)
+            .SumAsync(v => v.SizeBytes ?? v.TamanhoDeclaradoBytes ?? 0, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<UsoMensal>> ListarUsoMensalAsync(
+        Guid userId,
+        DateTime desdeUtc,
+        CancellationToken cancellationToken = default) =>
+        await VideosQueContamNoUso(userId)
+            .Where(v => v.CriadoEm >= desdeUtc)
+            .GroupBy(v => new { v.CriadoEm.Year, v.CriadoEm.Month })
+            .Select(g => new UsoMensal(
+                g.Key.Year,
+                g.Key.Month,
+                g.Sum(v => v.SizeBytes ?? v.TamanhoDeclaradoBytes ?? 0)))
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<Video> VideosQueContamNoUso(Guid userId) =>
+        db.Videos.AsNoTracking().Where(v =>
+            v.UserId == userId
+            && v.Status != StatusVideo.Falha
+            && v.Status != StatusVideo.FalhaAoPersistir
+            && (v.Status != StatusVideo.Cancelado || v.SizeBytes != null));
+
     private IQueryable<Video> ApplyNomeFilter(IQueryable<Video> query, string nomeNormalizado)
     {
         if (db.Database.IsNpgsql())
