@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IInboxRepository, InboxRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IUploadEventFactory, UploadEventFactory>();
+        services.AddSingleton(TimeProvider.System);
 
         var isTesting = string.Equals(
             configuration["ASPNETCORE_ENVIRONMENT"],
@@ -78,6 +79,21 @@ public static class ServiceCollectionExtensions
             {
                 client.BaseAddress = new Uri(options.BaseUrl);
             }
+        }).AddCorrelationIdPropagation();
+
+        var assinatura = configuration.GetSection(AssinaturaOptions.SectionName).Get<AssinaturaOptions>()
+            ?? new AssinaturaOptions();
+        var assinaturaTimeoutSeconds = assinatura.TimeoutSeconds <= 0
+            ? AssinaturaOptions.DefaultTimeoutSeconds
+            : assinatura.TimeoutSeconds;
+        services.AddHttpClient<IAssinaturaClient, AssinaturaClient>(client =>
+        {
+            if (!string.IsNullOrWhiteSpace(assinatura.BaseUrl))
+            {
+                client.BaseAddress = new Uri(assinatura.BaseUrl);
+            }
+
+            client.Timeout = TimeSpan.FromSeconds(assinaturaTimeoutSeconds);
         }).AddCorrelationIdPropagation();
 
         var useInMemoryPubSub = configuration.GetValue("PubSub:UseInMemory", false)

@@ -26,6 +26,8 @@ public static class ObservabilityEventNames
 
     public const string CancelamentoProcessamentoIndisponivel = "upload.cancelamento.processamento_indisponivel";
 
+    public const string LimitesPlanoIndisponiveis = "upload.limites_plano.indisponiveis";
+
     public const string WorkerTriagemFalhou = "upload.worker.triagem_falhou";
 
     public const string WorkerOutboxFalhou = "upload.worker.outbox_falhou";

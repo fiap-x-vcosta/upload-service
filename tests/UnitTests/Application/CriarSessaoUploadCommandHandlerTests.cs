@@ -4,6 +4,7 @@ using Application.Options;
 using Application.UseCases.Video.Commands.CriarSessaoUpload;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Exceptions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -18,6 +19,7 @@ public sealed class CriarSessaoUploadCommandHandlerTests
         var videos = new Mock<IVideoRepository>();
         var storage = new Mock<IObjectStorage>();
         var uow = new Mock<IUnitOfWork>();
+        var transacao = uow.ComTransacao();
         Video? added = null;
         videos.Setup(v => v.AddAsync(It.IsAny<Video>(), It.IsAny<CancellationToken>()))
             .Callback<Video, CancellationToken>((video, _) => added = video)
@@ -35,6 +37,7 @@ public sealed class CriarSessaoUploadCommandHandlerTests
             videos.Object,
             storage.Object,
             uow.Object,
+            CotaUploadFactory.Criar(videos.Object),
             Options.Create(new StorageOptions { SignedWriteUrlMinutes = 15 }),
             NullLogger<CriarSessaoUploadCommandHandler>.Instance);
 
@@ -63,5 +66,32 @@ public sealed class CriarSessaoUploadCommandHandlerTests
             It.IsAny<string>(),
             It.IsAny<CancellationToken>()), Times.Never);
         uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        transacao.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_VolumeMensalExcedido_NaoPersiste()
+    {
+        var videos = new Mock<IVideoRepository>();
+        videos.Setup(v => v.SomarUsoDoMesAsync(
+                It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1024 * 1024);
+        var uow = new Mock<IUnitOfWork>();
+        var transacao = uow.ComTransacao();
+        var handler = new CriarSessaoUploadCommandHandler(
+            videos.Object,
+            Mock.Of<IObjectStorage>(),
+            uow.Object,
+            CotaUploadFactory.Criar(videos.Object, maxUploadMbMes: 1),
+            Options.Create(new StorageOptions()),
+            NullLogger<CriarSessaoUploadCommandHandler>.Instance);
+
+        await Assert.ThrowsAsync<LimitePlanoExcedidoException>(() => handler.Handle(
+            new CriarSessaoUploadCommand(Guid.NewGuid(), "sample.mp4", "video/mp4", 1),
+            CancellationToken.None));
+
+        videos.Verify(v => v.AddAsync(It.IsAny<Video>(), It.IsAny<CancellationToken>()), Times.Never);
+        uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        transacao.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

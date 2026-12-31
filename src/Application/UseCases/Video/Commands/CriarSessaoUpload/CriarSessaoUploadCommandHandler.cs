@@ -2,6 +2,7 @@ using Application.Abstractions.Persistence;
 using Application.Abstractions.Storage;
 using Application.Logging;
 using Application.Options;
+using Application.Services;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,7 @@ public sealed class CriarSessaoUploadCommandHandler(
     IVideoRepository videos,
     IObjectStorage storage,
     IUnitOfWork unitOfWork,
+    CotaUpload cota,
     IOptions<StorageOptions> storageOptions,
     ILogger<CriarSessaoUploadCommandHandler> logger)
     : IRequestHandler<CriarSessaoUploadCommand, CriarSessaoUploadResult>
@@ -26,6 +28,10 @@ public sealed class CriarSessaoUploadCommandHandler(
             request.UserId,
             request.NomeOriginal,
             request.TamanhoBytes);
+        var limites = await cota.ValidarTamanhoDoVideoAsync(
+            video.UserId,
+            request.TamanhoBytes,
+            cancellationToken);
         var ttl = TimeSpan.FromMinutes(Math.Max(1, options.SignedWriteUrlMinutes));
         var expiresAt = DateTimeOffset.UtcNow.Add(ttl);
 
@@ -33,12 +39,17 @@ public sealed class CriarSessaoUploadCommandHandler(
             options.OriginaisBucket,
             video.ObjectKeyOriginal,
             contentType,
-            Math.Min(request.TamanhoBytes, options.MaxUploadBytes),
+            request.TamanhoBytes,
             ttl,
             cancellationToken);
 
-        await videos.AddAsync(video, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await using (var tx = await unitOfWork.BeginTransactionAsync(cancellationToken))
+        {
+            await cota.ValidarVolumeMensalAsync(video, request.TamanhoBytes, limites, cancellationToken);
+            await videos.AddAsync(video, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
 
         using (DomainLogScope.Begin(
                    logger,

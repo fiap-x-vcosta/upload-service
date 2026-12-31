@@ -30,10 +30,12 @@ public sealed class RetomarUploadCommandHandlerTests
             .ReturnsAsync("https://storage.example/retake");
 
         var uow = new Mock<IUnitOfWork>();
+        uow.ComTransacao();
         var handler = new RetomarUploadCommandHandler(
             videos.Object,
             storage.Object,
             uow.Object,
+            CotaUploadFactory.Criar(videos.Object),
             Options.Create(new StorageOptions { SignedWriteUrlMinutes = 15 }),
             NullLogger<RetomarUploadCommandHandler>.Instance);
 
@@ -60,6 +62,7 @@ public sealed class RetomarUploadCommandHandlerTests
             videos.Object,
             Mock.Of<IObjectStorage>(),
             Mock.Of<IUnitOfWork>(),
+            CotaUploadFactory.Criar(videos.Object),
             Options.Create(new StorageOptions()),
             NullLogger<RetomarUploadCommandHandler>.Instance);
 

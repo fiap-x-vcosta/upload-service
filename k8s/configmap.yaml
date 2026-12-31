@@ -22,6 +22,8 @@ data:
   Storage__AguardandoUploadTtlMinutes: "30"
   Processamento__BaseUrl: "http://processamento-api.fiap-x.svc.cluster.local"
   Processamento__CancelPath: "/system/processamento/videos/{videoId}/cancelamento"
+  Assinatura__BaseUrl: "http://assinatura-service.fiap-x.svc.cluster.local"
+  Assinatura__TimeoutSeconds: "5"
   CLOUD_SQL_CONNECTION_NAME: "fiap-x-vcosta:us-central1:upload-service-pg"
   DD_ENV: "prod"
   DD_AGENT_HOST: "127.0.0.1"

@@ -26,7 +26,22 @@ public interface IVideoRepository
         CancellationToken cancellationToken = default);
 
     void Remove(Video video);
+
+    Task BloquearUsoDoUsuarioAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    Task<long> SomarUsoDoMesAsync(
+        Guid userId,
+        DateTime inicioDoMesUtc,
+        Guid ignorarVideoId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<UsoMensal>> ListarUsoMensalAsync(
+        Guid userId,
+        DateTime desdeUtc,
+        CancellationToken cancellationToken = default);
 }
+
+public sealed record UsoMensal(int Ano, int Mes, long Bytes);
 
 public sealed record VideoListPageResult(
     IReadOnlyList<Video> Items,

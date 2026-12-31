@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Api.Presenters;
+using Application.Services;
 using BuildingBlocks.Http.Auth;
 using BuildingBlocks.Http.ProblemDetails;
 using Domain.Exceptions;
@@ -15,6 +16,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<VideoListPresenter>();
         services.AddScoped<VideoSystemPresenter>();
+        services.AddScoped<UsoMensalPresenter>();
+        services.AddScoped<CotaUpload>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(
@@ -29,6 +32,12 @@ public static class ServiceCollectionExtensions
             options.Map<BusinessRuleException>(StatusCodes.Status409Conflict, "Conflict");
             options.Map<ArgumentException>(StatusCodes.Status400BadRequest, "Bad Request");
             options.Map<UnauthorizedAccessException>(StatusCodes.Status401Unauthorized, "Unauthorized");
+            options.Map<LimitePlanoExcedidoException>(
+                StatusCodes.Status422UnprocessableEntity,
+                "Limite do plano excedido");
+            options.Map<AssinaturaUnavailableException>(
+                StatusCodes.Status503ServiceUnavailable,
+                "Service Unavailable");
         });
 
         services.AddControllers(options =>
